@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>여주·가남 기초지표 및 사업성 검토 대시보드</title>
+
+  <!-- Fonts: Inter + Pretendard + Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js 4 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Leaflet 1.9.4 CDN -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'Inter', 'Noto Sans KR', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: { 800: '#1E293B', 900: '#0F172A' },
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Pretendard', 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Leaflet Customizations */
+    .leaflet-container {
+      font-family: 'Pretendard', 'Noto Sans KR', sans-serif !important;
+      z-index: 10;
+    }
+    .target-pulse {
+      width: 22px;
+      height: 22px;
+      background: #E11D48;
+      border: 3px solid #FFFFFF;
+      border-radius: 50%;
+      box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7);
+      animation: pulse-ring 1.8s infinite;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.65); }
+      70% { box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+    .route-badge-label {
+      background: #0F172A;
+      color: #FFFFFF;
+      border: 1.5px solid #FFFFFF;
+      border-radius: 9999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.35);
+    }
+    .highlight-row {
+      animation: rowFlash 2.2s ease-out;
+    }
+    @keyframes rowFlash {
+      0% { background-color: #DBEAFE; }
+      100% { background-color: transparent; }
+    }
+
+    @media print {
+      aside, #mobile-nav, #floating-helper-root, .no-print { display: none !important; }
+      main { margin-left: 0 !important; padding: 0 !important; }
+      .section-panel { display: block !important; page-break-after: always; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- =================================================================== -->
+    <!-- LEFT SIDEBAR (Desktop) -->
+    <!-- =================================================================== -->
+    <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0F172A] text-slate-100 shadow-xl z-30 transition-all">
+      <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#2563EB] flex items-center justify-center font-bold text-white shadow-md shrink-0">
+          YJ
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold tracking-tight text-white truncate">여주·가남 BI 대시보드</h1>
+          <p class="text-[11px] text-slate-400 truncate">유휴부지 사업성 검토 (v2)</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="메인 네비게이션">
+        <button onclick="switchTab('overview')" data-nav="overview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-[#2563EB] text-white shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span>1. 종합 요약</span>
+        </button>
+        <button onclick="switchTab('map')" data-nav="map" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
+          <span>2. 주변 배후지 · 지도</span>
+        </button>
+        <button onclick="switchTab('market')" data-nav="market" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span>3. 인구 · 상권 · 수요</span>
+        </button>
+        <button onclick="switchTab('pipeline')" data-nav="pipeline" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
+          <span>4. 개발 호재 · 시세</span>
+        </button>
+        <button onclick="switchTab('compliance')" data-nav="compliance" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+          <span>5. 인허가 · 행정 · 실사</span>
+        </button>
+        <button onclick="switchTab('archive')" data-nav="archive" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+          <span>6. 원본 데이터 아카이브</span>
+        </button>
+      </nav>
+
+      <div class="p-4 m-3 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs text-slate-300 space-y-1.5">
+        <div class="font-semibold text-white flex items-center justify-between">
+          <span>엑셀 데이터 반영률</span>
+          <span class="px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 text-[10px] font-bold">100%</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">시트1 11개 섹션(71행) + 시트2 고유 배후지 44개소 전수 탑재</p>
+      </div>
+    </aside>
+
+    <!-- =================================================================== -->
+    <!-- MAIN CONTENT WRAPPER -->
+    <!-- =================================================================== -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <!-- STICKY TOP HEADER -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3">
+        <div class="max-w-[1440px] mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <!-- Left: Title & Site Badge -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F172A] text-white text-xs font-semibold shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              가남읍 가남로 34 · 699평
+            </span>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+              기준일 2026.12
+            </span>
+            <span class="hidden sm:inline text-xs font-semibold text-slate-800 ml-1">여주·가남 기초지표 및 사업성 검토 대시보드</span>
+          </div>
+
+          <!-- Right: Global Search + Helper Toggle + Print -->
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <!-- Global Search Bar -->
+            <div class="relative flex-1 sm:flex-none sm:w-72 md:w-80">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                type="text"
+                id="globalSearchInput"
+                oninput="handleGlobalSearch()"
+                onfocus="handleGlobalSearch()"
+                placeholder="전역 검색 (지표 71건 · 배후지 44곳 · 용어 18건)"
+                class="w-full pl-9 pr-8 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB] transition-all"
+              />
+              <button id="globalSearchClear" onclick="clearGlobalSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+              <!-- Global Search Dropdown -->
+              <div id="globalSearchDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-xl max-h-96 overflow-y-auto z-50 divide-y divide-slate-100">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <button onclick="toggleHelperWidget(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors">
+              <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i>
+              <span>용어·챗봇 도우미</span>
+            </button>
+            <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition-colors">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">리포트 인쇄</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Horizontal Tab Bar -->
+        <div id="mobile-nav" class="lg:hidden mt-2.5 flex gap-1.5 overflow-x-auto pb-1 no-print">
+          <button onclick="switchTab('overview')" data-nav-mobile="overview" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white">1. 종합 요약</button>
+          <button onclick="switchTab('map')" data-nav-mobile="map" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">2. 배후지·지도</button>
+          <button onclick="switchTab('market')" data-nav-mobile="market" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">3. 인구·상권·수요</button>
+          <button onclick="switchTab('pipeline')" data-nav-mobile="pipeline" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">4. 개발호재·시세</button>
+          <button onclick="switchTab('compliance')" data-nav-mobile="compliance" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">5. 인허가·실사</button>
+          <button onclick="switchTab('archive')" data-nav-mobile="archive" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">6. 원본 아카이브</button>
+        </div>
+      </header>
+
+      <!-- MAIN PANELS CONTAINER -->
+      <main class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-6">
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: 종합 요약 (Executive Overview) -->
+        <!-- =================================================================== -->
+        <section id="tab-overview" class="section-panel space-y-5">
+          <!-- TOPMOST SLIM TARGET SITE OVERVIEW BAR (ABOVE KPI CARDS) -->
+          <div class="bg-[#0F172A] text-slate-100 rounded-2xl p-4 sm:px-5 sm:py-4 border border-slate-800 shadow-sm">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+              <div class="space-y-2 flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[11px] font-bold">대상지 기본 개요</span>
+                  <span class="text-sm font-bold text-white">경기도 여주시 가남읍 가남로 34 (삼군리 358-3)</span>
+                  <span class="text-xs text-slate-300">2,311㎡(약 699평) · 공장용지 · 계획관리지역(성장관리계획 일반형)</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-x-4 gap-y-1.5 text-xs text-slate-300">
+                  <div class="truncate" title="일부 공간 스튜디오 2046 연극 의상(플레임즈), LED 설비 보관">
+                    <span class="text-slate-400 font-medium">현황:</span> 스튜디오 2046 의상(플레임즈)·LED 보관
+                  </div>
+                  <div class="truncate" title="영동·중부내륙고속도로(남여주TG 5.5km·7분, 감곡IC), 3번 국도, 가남역 4.6km·7분">
+                    <span class="text-slate-400 font-medium">교통:</span> 남여주TG 7분 · 가남역 7분 · 3번 국도
+                  </div>
+                  <div class="truncate" title="주중(산단·SK하이닉스 17분·통근 직장인) / 주말(여주 아울렛 14분·골프장 10km내 8곳·목장)">
+                    <span class="text-slate-400 font-medium">포지션:</span> <strong class="text-teal-300">체류형 경유 거점</strong> (주중 산단 / 주말 레저)
+                  </div>
+                  <div class="truncate" title="가남 일반산단 클러스터(2027.12 목표), 가남역세권 도시개발(2034.12 계획), GTX-D 여주 연결(계획안)">
+                    <span class="text-slate-400 font-medium">호재:</span> 가남산단(2027) · 역세권(2034) · GTX-D
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 no-print">
+                <button onclick="switchTab('map')" class="px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold transition-colors whitespace-nowrap">
+                  지도에서 배후지 보기 →
+                </button>
+                <button onclick="switchTab('compliance')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition-colors whitespace-nowrap">
+                  토지·규제 상세 →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 KPI SUMMARY CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>여주시 / 가남읍 인구</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-50 text-[#E11D48] font-semibold text-[11px]">-0.9% / -1.6%</span>
+              </div>
+              <div class="mt-2 text-xl font-bold text-slate-900">113,147 <span class="text-sm font-normal text-slate-400">/</span> 13,866<span class="text-xs font-medium text-slate-500 ml-0.5">명</span></div>
+              <p class="mt-1.5 text-[11px] text-slate-500">가남읍 12.3% · 초고령(평균 50.6 / 51.5세)</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>1인 세대 비중 (가남읍)</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-[#D97706] font-semibold text-[11px]">+4.74%p</span>
+              </div>
+              <div class="mt-2 text-2xl font-bold text-[#2563EB]">50.08<span class="text-sm font-medium text-slate-500 ml-0.5">%</span></div>
+              <p class="mt-1.5 text-[11px] text-slate-500">여주시 45.34% · 1~2인 주거·소형 F&B 유효</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>고용률 / 실업률 (여주시)</span>
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-[#0D9488] font-semibold text-[11px]">고용 안정</span>
+              </div>
+              <div class="mt-2 text-2xl font-bold text-slate-900">63.8<span class="text-sm font-medium text-slate-500">%</span> <span class="text-slate-300">/</span> <span class="text-[#0D9488]">1.7%</span></div>
+              <p class="mt-1.5 text-[11px] text-slate-500">2025 하반기 · 가남읍 종사자 9,609명</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>광역 레저·쇼핑 배후</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-[#2563EB] font-semibold text-[11px]">10km내 골프 8곳</span>
+              </div>
+              <div class="mt-2 text-xl font-bold text-slate-900">아울렛 1,000만 · 골프 200만+</div>
+              <p class="mt-1.5 text-[11px] text-slate-500">여주 관광객 600만 · 골프장 20개소</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-200 bg-blue-50/30 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-600">
+                <span>대상지 매각 희망가</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-[#E11D48] font-semibold text-[11px]">10억 불발</span>
+              </div>
+              <div class="mt-2 text-xl font-bold text-slate-900">10억 → <span class="text-[#2563EB]">8억 검토</span></div>
+              <p class="mt-1.5 text-[11px] text-slate-600">평당 143만 → <strong>114만 원</strong> (699평 일괄)</p>
+            </div>
+          </div>
+
+          <!-- 여주시 vs 가남읍 핵심 지표 비교 (Chart + Full Table) -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-slate-900">여주시 vs 가남읍 인구·세대 비교</h3>
+                <p class="text-xs text-slate-500 mt-0.5">평균 연령(세) 및 1인 세대 비중(%)</p>
+              </div>
+              <div class="relative flex-1 min-h-[250px]">
+                <canvas id="chartCompareDemo"></canvas>
+              </div>
+            </div>
+
+            <div class="xl:col-span-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">여주시 vs 가남읍 핵심 지표 비교 (엑셀 섹션 2 전체)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">인구, 고용, 주거 시세, 외식·여가 인프라 및 시사점</p>
+                </div>
+                <span class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">2025~2026 기준</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-slate-500">
+                      <th class="py-2 px-3 font-semibold w-28">항목</th>
+                      <th class="py-2 px-3 font-semibold">여주시 전체</th>
+                      <th class="py-2 px-3 font-semibold text-[#2563EB] bg-blue-50/40">가남읍 (대상지)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-700">총 인구 (증감)</td>
+                      <td class="py-2 px-3 text-slate-700">113,147명 <span class="text-rose-600">(-0.9%, -1,020명)</span></td>
+                      <td class="py-2 px-3 font-semibold text-slate-900 bg-blue-50/20">13,866명 <span class="text-rose-600 font-normal">(-1.6%, -226명 · 12.3%)</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-700">평균 연령</td>
+                      <td class="py-2 px-3 text-slate-700">50.6세 <span class="text-slate-400">(65세 이상 29.9%, 초고령사회)</span></td>
+                      <td class="py-2 px-3 font-semibold text-slate-900 bg-blue-50/20">51.5세 <span class="text-slate-500 font-normal">(60대 남성 약 11% 최다)</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-700">1인 세대 비중</td>
+                      <td class="py-2 px-3 text-slate-700">45.34%</td>
+                      <td class="py-2 px-3 font-bold text-[#2563EB] bg-blue-50/20">50.08% <span class="text-slate-500 font-normal">(여주시 대비 +4.74%p)</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-700">고용률 / 실업률</td>
+                      <td class="py-2 px-3 text-slate-700" colspan="2">여주시 <strong class="text-[#0D9488]">63.8% / 1.7%</strong> (2025 하반기, 경기도 타 시군 대비 낮은 실업률 · 고용 안정)</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-700">매매 평단가</td>
+                      <td class="py-2 px-3 text-slate-700">전체 평균 654만 / 역세권·신축 약 1,500만</td>
+                      <td class="py-2 px-3 font-semibold text-slate-900 bg-blue-50/20">317 ~ 575만 원 <span class="text-slate-500 font-normal">(구축 중심)</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-700">월세 시세</td>
+                      <td class="py-2 px-3 text-slate-700">구축 500~1,000 / 30~50만 · 신축 2,000 / 90~100만</td>
+                      <td class="py-2 px-3 font-semibold text-slate-900 bg-blue-50/20">500~1,000 / 30~45만 원</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-700">외식 인프라</td>
+                      <td class="py-2 px-3 text-slate-700">한식 1,323 · 카페 257 · 주점 168 <span class="text-slate-400">(1차 조사)</span></td>
+                      <td class="py-2 px-3 text-slate-800 bg-blue-50/20">노후 한식당·소형 카페 위주 (대형·프리미엄 부족)</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-700">여가 인프라</td>
+                      <td class="py-2 px-3 text-slate-700" colspan="2">골프장 20여 개소 · 캠핑장 밀집 → <strong>정주 인구 감소에도 외부 레저 유입으로 상쇄</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 주중 vs 주말·공휴일 듀얼 포지셔닝 보드 (Excel Section 3 100%) -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">주중 vs 주말·공휴일 듀얼 포지셔닝 보드 (엑셀 섹션 3)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">24시간 피크 타임 비교 및 시간대별·타깃별 요구 시설 구조</p>
+              </div>
+              <span class="text-xs font-semibold text-[#0D9488] bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
+                주중 산업·통근 + 주말 광역 레저 하이브리드
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- 주중 -->
+              <div class="rounded-xl border border-blue-200 bg-blue-50/30 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB]"></span>
+                    주중 (월~금) · 산업·정주 수요
+                  </h4>
+                  <span class="text-[11px] font-semibold text-[#2563EB] bg-blue-100 px-2.5 py-0.5 rounded-full">빠른 회전 · 30~90분</span>
+                </div>
+                <div class="text-xs text-slate-700 space-y-1">
+                  <p><strong>잠재 유동인구:</strong> 가남읍 정주인구 1.38만, SK하이닉스 이천캠퍼스(12km/17분) 출퇴근, 인근 중소 제조업체·물류센터 임직원</p>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[10px] text-slate-500 mb-1">
+                    <span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>24시</span>
+                  </div>
+                  <div class="h-3.5 w-full bg-slate-200 rounded-full overflow-hidden flex">
+                    <div style="width:29.17%"></div>
+                    <div style="width:8.33%" class="bg-blue-500" title="출근 07~09시"></div>
+                    <div style="width:10.42%"></div>
+                    <div style="width:8.33%" class="bg-blue-700" title="점심 11:30~13:30"></div>
+                    <div style="width:16.67%"></div>
+                    <div style="width:8.33%" class="bg-blue-500" title="퇴근 17:30~19:30"></div>
+                    <div style="width:18.75%"></div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 mt-2 text-[11px] font-medium text-blue-800">
+                    <span class="bg-white px-2 py-0.5 rounded border border-blue-200">출근 07:00~09:00</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-blue-200">점심 11:30~13:30</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-blue-200">퇴근 17:30~19:30</span>
+                  </div>
+                </div>
+                <div class="pt-2 border-t border-blue-200/70 text-xs text-slate-700">
+                  <strong>핵심 요구 시설:</strong> 드라이브스루(DT), 점심 특선·깔끔한 회식 식당, 1인 주거·생활편의 시설
+                </div>
+              </div>
+
+              <!-- 주말 -->
+              <div class="rounded-xl border border-amber-200 bg-amber-50/30 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>
+                    주말·공휴일 · 광역 레저·나들이 수요
+                  </h4>
+                  <span class="text-[11px] font-semibold text-[#D97706] bg-amber-100 px-2.5 py-0.5 rounded-full">체험·식사 · 1~2시간+</span>
+                </div>
+                <div class="text-xs text-slate-700 space-y-1">
+                  <p><strong>잠재 유동인구:</strong> 여주 프리미엄 아울렛(8.9km/14분), 반경 10km 골프장 8곳, 은아목장·테르메덴·시몬스 테라스·루덴시아 나들이객</p>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[10px] text-slate-500 mb-1">
+                    <span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>24시</span>
+                  </div>
+                  <div class="h-3.5 w-full bg-slate-200 rounded-full overflow-hidden flex">
+                    <div style="width:25%"></div>
+                    <div style="width:8.33%" class="bg-teal-500" title="골프 티오프 전 06~08시"></div>
+                    <div style="width:12.5%"></div>
+                    <div style="width:8.33%" class="bg-amber-500" title="나들이 11~13시"></div>
+                    <div style="width:12.5%" class="bg-amber-600" title="나들이+골프 종료 중복 13~16시"></div>
+                    <div style="width:4.17%" class="bg-amber-500" title="나들이 16~17시"></div>
+                    <div style="width:29.17%"></div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 mt-2 text-[11px] font-medium text-amber-900">
+                    <span class="bg-white px-2 py-0.5 rounded border border-teal-200 text-teal-800">골프 티오프 전 06~08시</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-amber-200">나들이 11~17시</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-amber-400 font-bold">골프 종료 중복 13~16시</span>
+                  </div>
+                </div>
+                <div class="pt-2 border-t border-amber-200/70 text-xs text-slate-700">
+                  <strong>핵심 요구 시설:</strong> 대형 주차장(필수), 대형 베이커리·브런치 카페, 4~8인 룸 프리미엄 한식, 야외 정원·키즈 프렌들리
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: 주변 배후지 · 인터랙티브 지도 (Layout A — Hero Map) -->
+        <!-- =================================================================== -->
+        <section id="tab-map" class="section-panel hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 tracking-tight">주변 배후지 · 인터랙티브 지도 (44개 고유 거점)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">지도 마커 또는 하단 목록을 클릭하면 대상지(가남로 34)와의 연결선, 도로거리(km) 및 차량 소요시간(분)이 표시됩니다.</p>
+            </div>
+            <span class="text-[11px] text-slate-400">* 엑셀 '주변 지도' 시트 #36/#45(용인 반도체 클러스터) 중복 통합 → 고유 44개소</span>
+          </div>
+
+          <!-- FILTER BAR -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <!-- Row 1: Category Pills -->
+            <div class="flex flex-wrap items-center gap-1.5" id="mapCatFilters"></div>
+            <!-- Row 2: Region + Drive Time + Range Circles Toggle -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="text-[11px] font-semibold text-slate-500 mr-1">권역:</span>
+                  <button onclick="setMapRegion('전체')" data-region="전체" class="map-region-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white">전체</button>
+                  <button onclick="setMapRegion('여주시')" data-region="여주시" class="map-region-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">여주시</button>
+                  <button onclick="setMapRegion('이천시')" data-region="이천시" class="map-region-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">이천시</button>
+                  <button onclick="setMapRegion('용인시')" data-region="용인시" class="map-region-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">용인시</button>
+                  <button onclick="setMapRegion('충북 음성군')" data-region="충북 음성군" class="map-region-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">충북 음성군</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="text-[11px] font-semibold text-slate-500 mr-1">차량:</span>
+                  <button onclick="setMapTime('ALL')" data-time="ALL" class="map-time-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white">전체</button>
+                  <button onclick="setMapTime('10')" data-time="10" class="map-time-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">10분 이내</button>
+                  <button onclick="setMapTime('20')" data-time="20" class="map-time-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">20분 이내</button>
+                  <button onclick="setMapTime('30')" data-time="30" class="map-time-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">30분 이내</button>
+                  <button onclick="setMapTime('OVER30')" data-time="OVER30" class="map-time-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">30분 초과</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                  <input type="checkbox" id="toggleRangeCircles" checked onchange="toggleCircles()" class="rounded accent-[#2563EB]" />
+                  <span>등시권 원형 (5/12/22km)</span>
+                </label>
+                <button onclick="resetMapView()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">
+                  전체 보기
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- HERO MAP LAYOUT: LEFT 65% LEAFLET MAP + RIGHT 35% DETAIL & LIST -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left: Leaflet Map -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative">
+              <div id="leafletMap" class="w-full h-[420px] lg:h-[560px]"></div>
+
+              <!-- Top-Right Basemap Switcher (3 Modes) -->
+              <div class="absolute top-3 right-3 z-[500] bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-slate-200 shadow-md flex items-center gap-1">
+                <button onclick="switchBasemap('osm')" data-basemap="osm" class="basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white transition-colors">
+                  기본(OSM)
+                </button>
+                <button onclick="switchBasemap('esriStreet')" data-basemap="esriStreet" class="basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+                  Esri 도로
+                </button>
+                <button onclick="switchBasemap('esriSatellite')" data-basemap="esriSatellite" class="basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+                  Esri 위성
+                </button>
+              </div>
+
+              <!-- Floating Legend (Clip-Safe) -->
+              <div style="left: 12px; bottom: 12px; max-width: calc(100% - 24px); flex-wrap: wrap; box-sizing: border-box; z-index: 500;" class="absolute bg-white/95 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200 shadow-md text-[11px] flex items-center gap-x-3 gap-y-1">
+                <span class="inline-flex items-center gap-1 font-bold text-rose-600 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0"></span>대상지(가남로34)</span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#2563EB] shrink-0"></span>주중</span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#D97706] shrink-0"></span>주말</span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#0D9488] shrink-0"></span>골프</span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#7C3AED] shrink-0"></span>호재</span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#475569] shrink-0"></span>교통</span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#EC4899] shrink-0"></span>기타</span>
+              </div>
+            </div>
+
+            <!-- Right: Selected POI Detail Card + Quick Search List -->
+            <div class="lg:col-span-4 flex flex-col gap-3 h-[560px]">
+              <!-- Selected POI Detail Card -->
+              <div id="selectedPoiCard" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm shrink-0">
+                <div class="flex items-center gap-2 text-xs text-slate-400">
+                  <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-[#2563EB]"></i>
+                  <span>지도의 핀이나 아래 목록에서 거점을 클릭하세요.</span>
+                </div>
+                <div class="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 leading-relaxed">
+                  <strong>대상지:</strong> 경기도 여주시 가남읍 가남로 34 (삼군리 358-3)<br/>
+                  클릭 시 대상지와의 직선 연결선 및 <strong>엑셀 기준 도로거리(km)·차량 소요(분)</strong>가 즉시 표시됩니다.
+                </div>
+              </div>
+
+              <!-- Quick Search & Scrollable List -->
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex-1 flex flex-col overflow-hidden">
+                <div class="p-3 border-b border-slate-100 flex gap-2 items-center">
+                  <input type="text" id="mapSearchInput" oninput="renderMapAndTable()" placeholder="시설명, 주소, 비고 검색..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                  <select id="mapSortSelect" onchange="renderMapAndTable()" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none">
+                    <option value="time">시간순</option>
+                    <option value="dist">거리순</option>
+                    <option value="id">번호순</option>
+                  </select>
+                </div>
+                <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[11px] font-semibold text-slate-500 flex justify-between">
+                  <span id="mapListCount">표시 중: 44개소</span>
+                  <span>클릭하여 지도 포커스</span>
+                </div>
+                <div id="mapQuickList" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- EXCEL SECTION 7: 교통·접근 핵심 지표 바 -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">교통·접근 핵심 지표 (엑셀 섹션 7)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-slate-500 font-medium">국도 3호선 일 교통량 (0328-02)</div>
+                <div class="text-base font-bold text-slate-900 mt-1">10,693 ~ 19,221대/일</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">12.24~31 상시조사 (조사 연도 미기재)</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-slate-500 font-medium">대상지 앞 도로 접합</div>
+                <div class="text-base font-bold text-slate-900 mt-1">소로1류 (폭 10~12m)</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">삼군사거리 직선 0.32km</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-slate-500 font-medium">가남역 (중부내륙선)</div>
+                <div class="text-base font-bold text-slate-900 mt-1">KTX-이음 8편/일</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">판교 38~40분 · 일평균 승하차 22명</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                <div class="text-amber-800 font-semibold">IC별 진출입 교통량</div>
+                <div class="text-base font-bold text-amber-900 mt-1">확인 불가 (실사 필요)</div>
+                <div class="text-[11px] text-amber-700 mt-0.5">공공데이터포털 원자료 직접 집계 필요</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FULL 44-POI SYNCHRONIZED TABLE -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">주변 배후지 전체 목록 (클릭 시 상단 지도로 이동)</h3>
+              <span class="text-xs text-slate-500" id="mapTableCount">44개소</span>
+            </div>
+            <div class="overflow-x-auto max-h-[420px]">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 z-10">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold w-12 text-center">No</th>
+                    <th class="py-2.5 px-3 font-semibold w-24">구분</th>
+                    <th class="py-2.5 px-3 font-semibold w-24">권역</th>
+                    <th class="py-2.5 px-3 font-semibold">시설명</th>
+                    <th class="py-2.5 px-3 font-semibold hidden md:table-cell">주소</th>
+                    <th class="py-2.5 px-3 font-semibold text-right w-20">도로거리</th>
+                    <th class="py-2.5 px-3 font-semibold text-right w-20">차량소요</th>
+                    <th class="py-2.5 px-3 font-semibold">규모 · 비고</th>
+                  </tr>
+                </thead>
+                <tbody id="mapTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: 인구 · 상권 · 산업 · 관광 수요 (Excel Sections 4, 8, 9) -->
+        <!-- =================================================================== -->
+        <section id="tab-market" class="section-panel hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 tracking-tight">인구 · 상권 · 산업 · 관광 수요</h2>
+              <p class="text-xs text-slate-500 mt-0.5">가남읍 상권 활력도, 업종 분포, 산업·물류 배후 및 광역 관광·레저 집객력 분석</p>
+            </div>
+            <span class="text-[11px] text-slate-400">출처: 경기도 상권영향분석, 유닛바로(2026.12), 통계청, SG-ON(2024), 여주시 관광통계</span>
+          </div>
+
+          <!-- Row 1: 개폐업 추이 + 권역별 도넛 차트 -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-slate-900">가남읍 생활밀접업종(652개) 3개년 개·폐업 추이</h3>
+                <p class="text-xs text-slate-500 mt-0.5">2021~2023 개업·폐업 건수 및 순증(선) 추이</p>
+              </div>
+              <div class="relative flex-1 min-h-[240px]">
+                <canvas id="chartBizTrend"></canvas>
+              </div>
+              <div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                <strong>주의:</strong> 폐업 건수 3년 연속 증가(62→71→83), 순증폭 축소(+23→+19→+11). 가남읍 유동인구 <strong>ha당 10명</strong> 수준.
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col">
+              <div class="mb-2">
+                <h3 class="text-sm font-bold text-slate-900">권역별 상권·업종 구성</h3>
+                <p class="text-xs text-slate-500 mt-0.5" id="donutSubtitle">여주시 생활밀접업종 5,187개 (상권 27곳, 개업 715·폐업 626)</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 mb-3">
+                <button onclick="updateDonutTab('yeoju')" data-donut="yeoju" class="donut-tab px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0F172A] text-white">여주시 (5,187)</button>
+                <button onclick="updateDonutTab('ganam')" data-donut="ganam" class="donut-tab px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">가남 음식 (349)</button>
+                <button onclick="updateDonutTab('samgun')" data-donut="samgun" class="donut-tab px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">삼군리 (105)</button>
+                <button onclick="updateDonutTab('radius500')" data-donut="radius500" class="donut-tab px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">반경 500m (52)</button>
+              </div>
+              <div class="relative flex-1 min-h-[200px]">
+                <canvas id="chartMarketDonut"></canvas>
+              </div>
+              <div class="mt-3 space-y-1.5 text-xs">
+                <div class="p-2.5 rounded-lg bg-blue-50 border border-blue-100 text-blue-900">
+                  <strong>반경 500m 등록 카페 4곳:</strong> 카페오름, 수이커피, 카페도토리, 좋은아침페스츄리 여주가남점
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                  <strong>상권 특성:</strong> 중심상권은 태평리(도로 3.3km, 주고객 20~40대 직장인, 의류 등은 이천·장호원 유출). 삼군사거리 주변 근로자 한식당 밀집. (※ 1차 조사 한식 1,323·카페 257 vs 유닛바로 2026.12 한식 1,189·카페 249 집계 기준·시점 차이 존재)
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: 산업·고용 배후 (Excel Section 8 100%) -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">산업 · 고용 배후 (엑셀 섹션 8 전체)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <div class="text-slate-500 font-semibold">여주시 전체 사업체 (2022)</div>
+                <div class="text-lg font-bold text-slate-900">18,780개 / 59,946명</div>
+                <div class="text-slate-600">제조업 1,595개 · 종사자 9,344명</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <div class="text-slate-500 font-semibold">가남읍 종사자 & 주요 공장</div>
+                <div class="text-lg font-bold text-[#2563EB]">9,609명 <span class="text-[11px] font-normal text-slate-400">(SG-ON 2024)</span></div>
+                <div class="text-slate-600 leading-relaxed">에이스침대 158명 · 에스앤에스 110명 · 디엠에스 79명 (+3km 내 벽산·비씨월드제약·KCC글라스)</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <div class="text-slate-500 font-semibold">인근 대형 물류창고</div>
+                <div class="text-lg font-bold text-slate-900">86,381㎡+</div>
+                <div class="text-slate-600 leading-relaxed">무신사로지스틱스 75,824㎡(여주3센터 2.7km)<br/>LX판토스 10,557㎡</div>
+              </div>
+              <div class="p-4 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1">
+                <div class="text-blue-700 font-semibold">이천 광역 산업 배후</div>
+                <div class="text-lg font-bold text-slate-900">SK하이닉스 약 2만 명</div>
+                <div class="text-slate-600 leading-relaxed">이천캠퍼스 12.0km · 차량 17분<br/><span class="text-[11px] text-slate-400">(블로그 보도 인용, 공식 미확인)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: 광역 관광·레저 수요 (Excel Section 9 100%) -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">광역 관광 · 레저 연 방문객 규모 (엑셀 섹션 9)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">단위: 만 명 · 여주 프리미엄 아울렛 2027년 +1만㎡ 확장 예정</p>
+              </div>
+              <span class="text-[11px] px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">
+                ※ 테르메덴 수치 상충: 42.3만(2025) vs 비고 약 28만
+              </span>
+            </div>
+            <div class="relative h-[290px]">
+              <canvas id="chartTourism"></canvas>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+              <span><strong>체험·테마 거점:</strong></span>
+              <span>은아목장 (가남읍 금당5길 139, 9.5km·18분)</span>
+              <span>· 주주팜 (11.1km·13분)</span>
+              <span>· 여주곤충박물관 (14.3km·21분)</span>
+              <span>· 루덴시아 (산북면, 35.1km·37분)</span>
+              <span>· 여주도자기축제 (도예업체 92곳)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 4: 개발 호재 · 부동산 시세 · 시뮬레이터 (Excel Sections 5 & 10) -->
+        <!-- =================================================================== -->
+        <section id="tab-pipeline" class="section-panel hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 tracking-tight">개발 호재 · 부동산 시세 · 수익성 시뮬레이터</h2>
+              <p class="text-xs text-slate-500 mt-0.5">엑셀 섹션 5(개발 호재 11건) 및 섹션 10(시세 8건·임대료) 기반 사업성 분석</p>
+            </div>
+          </div>
+
+          <!-- 개발 호재 로드맵 (11 items + filter) -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">개발 호재 로드맵 (총 11건)</h3>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="filterTimeline('ALL')" data-tl="ALL" class="tl-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0F172A] text-white">전체 (11)</button>
+                <button onclick="filterTimeline('단기')" data-tl="단기" class="tl-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">단기 ~2027 (6)</button>
+                <button onclick="filterTimeline('중기')" data-tl="중기" class="tl-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">중기 2028~29 (2)</button>
+                <button onclick="filterTimeline('장기')" data-tl="장기" class="tl-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">장기 2030+ (1)</button>
+                <button onclick="filterTimeline('미정')" data-tl="미정" class="tl-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">일정 미정/계획 (2)</button>
+              </div>
+            </div>
+            <div id="timelineGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+          </div>
+
+          <!-- 부동산 평당가 시세 비교 차트 + 임대 시세 비교 -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">주변 토지·창고 평당가 시세 비교 (만 원/평)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">실거래가·중개 호가·산단 분양가 대비 대상지 검토가 포지션</p>
+                </div>
+                <span class="text-xs font-semibold text-[#2563EB] bg-blue-50 px-2.5 py-1 rounded-lg">파란색 = 대상지 검토가</span>
+              </div>
+              <div class="relative h-[330px]">
+                <canvas id="chartValuation"></canvas>
+              </div>
+            </div>
+
+            <div class="xl:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 mb-3">임대 시세 및 주요 비교 매물</h3>
+                <div class="space-y-2.5 text-xs">
+                  <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100">
+                    <div class="font-bold text-[#2563EB]">가남읍 창고 월 임대료 (중개 호가)</div>
+                    <div class="text-base font-bold text-slate-900 mt-0.5">평당 2.8만 ~ 3.2만 원</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+                    <div class="font-bold text-amber-800">2안 (수장고 임대) 가정 단가</div>
+                    <div class="text-base font-bold text-slate-900 mt-0.5">평당 2.0만 원</div>
+                    <div class="text-[11px] text-amber-700 mt-0.5">기존 건물 누수 상태 감안 보수적 산정</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-slate-600">
+                    <div><strong>본두리 공장·창고 호가:</strong> 9억 (대지 1,324.6평·건물 326㎡, 평당 68만)</div>
+                    <div><strong>신해리 농림지 호가:</strong> 63.3억 (26,172.89㎡, 평당 80만)</div>
+                    <div><strong>가남 산단 분양가:</strong> 평당 240여만 원</div>
+                  </div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-400">
+                * 공장용지 국토부 실거래가 및 개별공시지가는 직접 조회 필요
+              </div>
+            </div>
+          </div>
+
+          <!-- 699평 매각·임대 수익성 시뮬레이터 -->
+          <div id="simulatorCard" class="bg-[#0F172A] text-white rounded-2xl p-5 sm:p-6 shadow-md space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-white">699평 매각 · 임대 수익성 실시간 시뮬레이터</h3>
+                <p class="text-xs text-slate-400 mt-0.5">슬라이더를 조정해 매각 평당가 포지션 및 임대 기대수익률을 즉시 확인하세요.</p>
+              </div>
+              <span class="text-xs px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 font-semibold">Interactive</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <!-- Sale Scenario -->
+              <div class="bg-slate-800/70 rounded-xl p-4 sm:p-5 border border-slate-700 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-bold text-sm text-blue-300">① 매각 시나리오 (699평 일괄)</h4>
+                  <div class="flex gap-1.5">
+                    <button onclick="setSalePrice(8)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-blue-500 text-white">8억 (3안 ⓑ)</button>
+                    <button onclick="setSalePrice(10)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200">10억 (기존)</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <span class="text-slate-300">매각 희망가</span>
+                    <span class="font-bold text-white text-sm" id="simSalePriceLabel">8.0억 원</span>
+                  </div>
+                  <input type="range" id="simSalePrice" min="6" max="13" step="0.5" value="8" oninput="updateSimulator()" class="w-full accent-[#2563EB] cursor-pointer" />
+                  <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                    <span>6억</span><span>8억</span><span>10억</span><span>12억</span><span>13억</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700">
+                    <div class="text-[11px] text-slate-400">환산 평당가</div>
+                    <div class="text-xl font-bold text-white mt-0.5" id="simSalePyeong">114만 원</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700">
+                    <div class="text-[11px] text-slate-400">산단 분양가(240만) 대비</div>
+                    <div class="text-xl font-bold text-teal-400 mt-0.5" id="simSaleRatio">47.7%</div>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-300 bg-slate-900/50 p-3 rounded-lg border border-slate-700/60" id="simSalePos"></p>
+              </div>
+
+              <!-- Lease / Storage Scenario -->
+              <div class="bg-slate-800/70 rounded-xl p-4 sm:p-5 border border-slate-700 space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-bold text-sm text-teal-300">② 임대 / 수장고 시나리오</h4>
+                  <div class="flex gap-2 text-xs">
+                    <label class="flex items-center gap-1 cursor-pointer">
+                      <input type="radio" name="assetBase" value="8" checked onchange="updateSimulator()" class="accent-teal-400" />
+                      <span class="text-slate-300">기준 8억</span>
+                    </label>
+                    <label class="flex items-center gap-1 cursor-pointer">
+                      <input type="radio" name="assetBase" value="10" onchange="updateSimulator()" class="accent-teal-400" />
+                      <span class="text-slate-300">기준 10억</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="space-y-2.5">
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="text-slate-300">임대 면적 (100~699평)</span>
+                      <span class="font-bold text-white" id="simRentAreaLabel">250평</span>
+                    </div>
+                    <input type="range" id="simRentArea" min="100" max="699" step="10" value="250" oninput="updateSimulator()" class="w-full accent-teal-400 cursor-pointer" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="text-slate-300">평당 월 임대료 (1.5~3.5만 원)</span>
+                      <span class="font-bold text-white" id="simRentRateLabel">2.0만 원</span>
+                    </div>
+                    <input type="range" id="simRentRate" min="1.5" max="3.5" step="0.1" value="2.0" oninput="updateSimulator()" class="w-full accent-teal-400 cursor-pointer" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="text-slate-300">가동률 (50~100%)</span>
+                      <span class="font-bold text-white" id="simRentOccLabel">85%</span>
+                    </div>
+                    <input type="range" id="simRentOcc" min="50" max="100" step="5" value="85" oninput="updateSimulator()" class="w-full accent-teal-400 cursor-pointer" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700">
+                    <div class="text-[10px] text-slate-400">월 수익</div>
+                    <div class="text-sm font-bold text-white mt-0.5" id="simMonthlyRev">425만</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700">
+                    <div class="text-[10px] text-slate-400">연 수익</div>
+                    <div class="text-sm font-bold text-white mt-0.5" id="simAnnualRev">5,100만</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-900/80 border border-teal-500/40">
+                    <div class="text-[10px] text-teal-300">연 기대수익률</div>
+                    <div class="text-sm font-bold text-teal-400 mt-0.5" id="simYield">6.38%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 5: 인허가 · 행정 정책 · 현장 실사 (Excel Sections 6 & 11) -->
+        <!-- =================================================================== -->
+        <section id="tab-compliance" class="section-panel hidden space-y-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 tracking-tight">인허가 · 행정 정책 · 현장 실사 체크리스트</h2>
+            <p class="text-xs text-slate-500 mt-0.5">토지 규제, 건축 가능 규모, 여주시 행정·지원 정책 및 필수 Due Diligence 과제</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 토지·인허가 상세 카드 (Excel Section 6) -->
+            <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+              <h3 class="text-sm font-bold text-slate-900">토지 · 건축 인허가 스펙 (엑셀 섹션 6)</h3>
+              <div class="space-y-2 text-xs">
+                <div class="flex justify-between py-2 border-b border-slate-100">
+                  <span class="text-slate-500">지번 · 지목 · 면적</span>
+                  <span class="font-semibold text-slate-900">삼군리 358-3 · 공장용지 · 2,311㎡(≒699평)</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-100">
+                  <span class="text-slate-500">용도지역 · 구역</span>
+                  <span class="font-semibold text-slate-900">계획관리지역 · 성장관리계획구역(일반형)</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-100">
+                  <span class="text-slate-500">도로 접합</span>
+                  <span class="font-semibold text-slate-900">소로1류 (폭 10~12m) 접합</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-100">
+                  <span class="text-slate-500">건폐율 · 용적률</span>
+                  <span class="font-bold text-[#2563EB]">기본 40/100% → 완화 50% / 125%</span>
+                </div>
+                <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100 grid grid-cols-2 gap-2">
+                  <div>
+                    <div class="text-[11px] text-slate-500">최대 건축면적 (50%)</div>
+                    <div class="font-bold text-slate-900">1,155.5㎡ (349.5평)</div>
+                  </div>
+                  <div>
+                    <div class="text-[11px] text-slate-500">최대 연면적 (125%)</div>
+                    <div class="font-bold text-[#2563EB]">2,888.75㎡ (873.8평)</div>
+                  </div>
+                </div>
+                <div class="flex justify-between py-2">
+                  <span class="text-slate-500">개별공시지가</span>
+                  <span class="font-bold text-rose-600">확인 불가 (부동산공시가격알리미 직접 조회 필요)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3대 규제 + 행정·정책 (Excel Section 11) -->
+            <div class="lg:col-span-6 space-y-4">
+              <div class="bg-rose-50/70 rounded-2xl p-5 border border-rose-200 shadow-sm space-y-2.5">
+                <h3 class="text-sm font-bold text-rose-800 flex items-center gap-1.5">
+                  <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  3대 핵심 법령 규제
+                </h3>
+                <div class="space-y-2 text-xs">
+                  <div class="p-3 rounded-xl bg-white border border-rose-200/80">
+                    <strong class="text-rose-700">① 배출시설설치제한지역 (물환경보전법):</strong> 카페·음식점 전환 시 <strong>정화조 30인용 제약</strong> 및 공공하수관로 연결(가남하수처리장 증설 처리구역 포함 여부) 필수 확인.
+                  </div>
+                  <div class="p-3 rounded-xl bg-white border border-rose-200/80">
+                    <strong class="text-slate-900">② 자연보전권역 (수도권정비계획법):</strong> 여주시 전역 해당. 대규모 개발·공장 신증설 제한(대상지 규모 실무 제한 여부 여주시 확인 필요).
+                  </div>
+                  <div class="p-3 rounded-xl bg-white border border-rose-200/80">
+                    <strong class="text-slate-900">③ 가축사육제한구역:</strong> 축산 용도 불가.
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2.5 text-xs">
+                <h3 class="text-sm font-bold text-slate-900">행정 · 정책 · 지원사업 (엑셀 섹션 11)</h3>
+                <ul class="space-y-1.5 text-slate-700">
+                  <li>• <strong>2035 여주 도시기본계획:</strong> 계획인구 13.2만 명, 4개 생활권(여주능서·가남·북내·대신)</li>
+                  <li>• <strong>2027 관광 확산의 해:</strong> 41개 과제, 추가 소비 500억 원 목표, 아울렛 공동 프로모션</li>
+                  <li>• <strong>골프장 상생 바우처:</strong> 이용객 1인 1만 원 지역 바우처 (2026~2027 지속·가맹조건 확인 필요)</li>
+                  <li>• <strong>유휴시설·도자 보조사업:</strong> <span class="text-rose-600 font-semibold">확인 불가</span> (여주시 기업지원과·여주세종문화관광재단 문의 필요)</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Due Diligence Checklist (with localStorage) -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">현장 실사 및 데이터 검증 체크리스트 (자동 저장)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">엑셀 내 '확인 필요' 및 '확인 불가' 핵심 과제 8건</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-bold text-[#2563EB]" id="ddProgressText">0 / 8 완료 (0%)</span>
+                <div class="w-32 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="ddProgressBar" class="h-full bg-[#2563EB] transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+            <div id="ddChecklist" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 6: 원본 데이터 아카이브 (100% Full Excel Source Explorer — 71 Rows) -->
+        <!-- =================================================================== -->
+        <section id="tab-archive" class="section-panel hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 tracking-tight">원본 데이터 아카이브 (엑셀 시트1 전체 71건)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">엑셀 11개 섹션의 모든 항목, 수치, 출처(기준 시점) 및 비고·확인 필요 사항을 100% 조회할 수 있습니다.</p>
+            </div>
+            <span class="text-xs font-bold text-[#2563EB] bg-blue-50 px-3 py-1 rounded-lg" id="archiveCountBadge">71건 중 71건 표시</span>
+          </div>
+
+          <!-- Archive Filter Controls -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="archiveSectionFilter" onchange="renderArchiveTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                <option value="ALL">전체 섹션 (1~11)</option>
+                <option value="1. 기본 개요">1. 기본 개요</option>
+                <option value="2. 인구·고용·주거">2. 인구·고용·주거</option>
+                <option value="3. 주중·주말 수요">3. 주중·주말 수요</option>
+                <option value="4. 상권·업종">4. 상권·업종</option>
+                <option value="5. 개발 호재">5. 개발 호재</option>
+                <option value="6. 토지·인허가">6. 토지·인허가</option>
+                <option value="7. 교통·접근성">7. 교통·접근성</option>
+                <option value="8. 산업·고용 배후">8. 산업·고용 배후</option>
+                <option value="9. 관광·레저">9. 관광·레저</option>
+                <option value="10. 부동산 시세">10. 부동산 시세</option>
+                <option value="11. 행정·정책">11. 행정·정책</option>
+              </select>
+              <div class="flex gap-1">
+                <button onclick="setArchiveStatus('ALL')" data-astatus="ALL" class="astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0F172A] text-white">전체</button>
+                <button onclick="setArchiveStatus('정상')" data-astatus="정상" class="astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">정상</button>
+                <button onclick="setArchiveStatus('확인 필요')" data-astatus="확인 필요" class="astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">확인 필요</button>
+                <button onclick="setArchiveStatus('확인 불가')" data-astatus="확인 불가" class="astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">확인 불가</button>
+              </div>
+            </div>
+            <input type="text" id="archiveSearchInput" oninput="renderArchiveTable()" placeholder="항목, 내용, 출처, 비고 검색..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB] lg:w-72" />
+          </div>
+
+          <!-- Archive Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto max-h-[600px]">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 z-10">
+                  <tr>
+                    <th class="py-3 px-3 font-semibold w-10 text-center">#</th>
+                    <th class="py-3 px-3 font-semibold w-32">섹션</th>
+                    <th class="py-3 px-3 font-semibold w-28">구분</th>
+                    <th class="py-3 px-3 font-semibold w-40">항목</th>
+                    <th class="py-3 px-3 font-semibold">내용</th>
+                    <th class="py-3 px-3 font-semibold w-40">출처 (기준 시점)</th>
+                    <th class="py-3 px-3 font-semibold w-48">비고 · 확인 필요</th>
+                    <th class="py-3 px-3 font-semibold w-20 text-center">상태</th>
+                  </tr>
+                </thead>
+                <tbody id="archiveTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- FLOATING MINI CHATBOT & GLOSSARY HELPER WIDGET -->
+  <!-- =================================================================== -->
+  <div id="floating-helper-root" class="fixed bottom-5 right-5 z-50 no-print">
+    <!-- Floating Trigger Button -->
+    <button id="helperFab" onclick="toggleHelperWidget()" class="flex items-center gap-2 px-4 py-3 rounded-full bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-bold shadow-xl border border-slate-700 transition-transform hover:scale-105">
+      <i data-lucide="bot" class="w-4 h-4 text-blue-400"></i>
+      <span>지표 챗봇 · 용어 도우미</span>
+    </button>
+
+    <!-- Floating Drawer Card -->
+    <div id="helperDrawer" class="hidden fixed bottom-20 right-4 left-4 sm:left-auto sm:right-5 sm:w-[390px] h-[540px] max-h-[80vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <!-- Drawer Header -->
+      <div class="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-[#2563EB] flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold">여주 사업분석 도우미</div>
+            <div class="text-[10px] text-slate-400">엑셀 71건 · 배후지 44곳 · 용어 18건 연동</div>
+          </div>
+        </div>
+        <button onclick="toggleHelperWidget(false)" class="p-1 rounded-lg hover:bg-slate-800 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50 shrink-0 text-xs font-semibold">
+        <button onclick="switchHelperTab('chat')" id="helperTabChat" class="py-2.5 text-[#2563EB] border-b-2 border-[#2563EB] bg-white">🤖 지표 질의 챗봇</button>
+        <button onclick="switchHelperTab('glossary')" id="helperTabGlossary" class="py-2.5 text-slate-500 hover:text-slate-800">📘 용어 도우미 (18)</button>
+      </div>
+
+      <!-- Tab A: Smart Local Data Chatbot -->
+      <div id="helperPaneChat" class="flex-1 flex flex-col overflow-hidden">
+        <!-- Quick Prompt Chips -->
+        <div class="px-3 py-2 bg-slate-50 border-b border-slate-100 flex gap-1.5 overflow-x-auto shrink-0">
+          <button onclick="askChatbot('여주 프리미엄 아울렛 얼마나 걸려?')" class="shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#2563EB] text-[11px] font-medium text-slate-700">여주 프리미엄 아울렛 얼마나 걸려?</button>
+          <button onclick="askChatbot('10분 이내 골프장')" class="shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#2563EB] text-[11px] font-medium text-slate-700">10분 이내 골프장</button>
+          <button onclick="askChatbot('반경 500m 카페 뭐 있어?')" class="shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#2563EB] text-[11px] font-medium text-slate-700">반경 500m 카페 뭐 있어?</button>
+          <button onclick="askChatbot('건폐율·용적률이랑 규제')" class="shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#2563EB] text-[11px] font-medium text-slate-700">건폐율·용적률이랑 규제</button>
+          <button onclick="askChatbot('평당 120만원이면 얼마야?')" class="shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#2563EB] text-[11px] font-medium text-slate-700">평당 120만원이면 얼마야?</button>
+          <button onclick="askChatbot('확인 불가 항목 정리')" class="shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#2563EB] text-[11px] font-medium text-slate-700">확인 불가 항목 정리</button>
+        </div>
+
+        <!-- Messages -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/50 text-xs">
+          <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3 shadow-sm text-slate-700 leading-relaxed">
+            안녕하세요! <strong>여주 가남로 34 유휴부지</strong> 스마트 분석 챗봇입니다.<br/>
+            편하게 구어체로 물어보세요! 예: <em>"여주 프리미엄 아울렛 얼마나 걸려?"</em>, <em>"10분 이내 골프장"</em>, <em>"이천에 뭐 있어?"</em>, <em>"평당 120만원이면 얼마야?"</em>
+          </div>
+        </div>
+
+        <!-- Chat Input -->
+        <form onsubmit="event.preventDefault(); submitChatInput();" class="p-2.5 border-t border-slate-200 bg-white flex gap-2 shrink-0">
+          <input type="text" id="chatInput" placeholder="예: 아울렛까지 몇 분? / 공시지가 / 골프장..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold">전송</button>
+        </form>
+      </div>
+
+      <!-- Tab B: Glossary Helper -->
+      <div id="helperPaneGlossary" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="p-3 border-b border-slate-100 bg-slate-50 space-y-2 shrink-0">
+          <input type="text" id="glossarySearchInput" oninput="renderGlossary()" placeholder="용어 검색 (예: 계획관리지역, 등시선, 정화조...)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+          <div class="flex gap-1 overflow-x-auto pb-0.5">
+            <button onclick="setGlossaryCat('전체')" data-gcat="전체" class="gcat-btn shrink-0 px-2 py-1 rounded text-[11px] font-semibold bg-[#0F172A] text-white">전체</button>
+            <button onclick="setGlossaryCat('인허가·법령')" data-gcat="인허가·법령" class="gcat-btn shrink-0 px-2 py-1 rounded text-[11px] font-semibold bg-white border border-slate-200 text-slate-600">인허가·법령</button>
+            <button onclick="setGlossaryCat('교통·입지')" data-gcat="교통·입지" class="gcat-btn shrink-0 px-2 py-1 rounded text-[11px] font-semibold bg-white border border-slate-200 text-slate-600">교통·입지</button>
+            <button onclick="setGlossaryCat('상권·사업')" data-gcat="상권·사업" class="gcat-btn shrink-0 px-2 py-1 rounded text-[11px] font-semibold bg-white border border-slate-200 text-slate-600">상권·사업</button>
+          </div>
+        </div>
+        <div id="glossaryList" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50/40"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- JAVASCRIPT DATA & APPLICATION LOGIC -->
+  <!-- =================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. GLOBAL STATE & CONFIGURATION
+    // -----------------------------------------------------------------------
+    const TARGET_COORDS = [37.2118, 127.5693]; // 경기도 여주시 가남읍 가남로 34 (삼군리 358-3)
+    const SITE_AREA_PYEONG = 699;
+
+    const CAT_COLORS = {
+      '주중 수요원': { hex: '#2563EB', badge: 'bg-blue-50 text-[#2563EB] border border-blue-200' },
+      '주말 수요원': { hex: '#D97706', badge: 'bg-amber-50 text-[#D97706] border border-amber-200' },
+      '골프': { hex: '#0D9488', badge: 'bg-teal-50 text-[#0D9488] border border-teal-200' },
+      '개발 호재': { hex: '#7C3AED', badge: 'bg-purple-50 text-[#7C3AED] border border-purple-200' },
+      '교통': { hex: '#475569', badge: 'bg-slate-100 text-slate-700 border border-slate-300' },
+      '기타': { hex: '#EC4899', badge: 'bg-pink-50 text-[#EC4899] border border-pink-200' }
+    };
+
+    let activeTab = 'overview';
+    let mapCatFilter = '전체';
+    let mapRegionFilter = '전체';
+    let mapTimeFilter = 'ALL';
+    let archiveStatusFilter = 'ALL';
+    let glossaryCatFilter = '전체';
+    let selectedPoiId = null;
+
+    let leafletMap = null;
+    let markersLayer = null;
+    let routeLayer = null;
+    let circlesLayer = null;
+    let basemapLayers = {};
+    let activeBasemapKey = 'osm';
+    let osmErrorCount = 0;
+
+    let chartCompareDemo = null;
+    let chartBizTrend = null;
+    let chartMarketDonut = null;
+    let chartTourism = null;
+    let chartValuation = null;
+
+    // -----------------------------------------------------------------------
+    // 2. POI DATASET (44 UNIQUE FACILITIES FROM EXCEL SHEET 2)
+    // -----------------------------------------------------------------------
+    const POI_DATA = [
+      { id: 1, cat: '주중 수요원', region: '이천시', name: 'SK하이닉스 이천캠퍼스', addr: '경기 이천시 부발읍 경충대로 2091', dist: 12.0, time: 17, note: '근무 인원 약 2만 명(블로그 보도 인용, 공식 확인 불가)', lat: 37.2512, lng: 127.4905 },
+      { id: 2, cat: '주중 수요원', region: '여주시', name: 'KCC글라스 여주공장', addr: '경기 여주시 가남읍 여주남로 541', dist: 5.7, time: 9, note: '규모 확인 불가 · 대상지 인근 대형 제조 거점', lat: 37.2355, lng: 127.5420 },
+      { id: 3, cat: '주중 수요원', region: '여주시', name: '에이스침대 여주공장', addr: '경기 여주시 가남읍 헌바디길 23-13', dist: 4.6, time: 7, note: '종업원 158명(공장등록 현황)', lat: 37.2285, lng: 127.5515 },
+      { id: 4, cat: '주중 수요원', region: '여주시', name: '무신사로지스틱스 여주3물류센터', addr: '경기 여주시 가남읍 본두1길 17-50', dist: 2.7, time: 4, note: '무신사로지스틱스 등록 창고 75,824㎡(센터별 구분 확인 필요)', lat: 37.2248, lng: 127.5752 },
+      { id: 5, cat: '주중 수요원', region: '여주시', name: '벽산 여주공장', addr: '경기 여주시 가남읍 경충대로 1418', dist: 3.0, time: 5, note: '규모 확인 불가 · 대상지 반경 3km 내 공장', lat: 37.2205, lng: 127.5485 },
+      { id: 6, cat: '주중 수요원', region: '여주시', name: '비씨월드제약 여주공장', addr: '경기 여주시 가남읍 여주남로 872-23', dist: 1.4, time: 2, note: '규모 확인 불가 · 대상지 최근접 제약 공장', lat: 37.2185, lng: 127.5625 },
+      { id: 7, cat: '주중 수요원', region: '여주시', name: '가남읍 중심상권(행정복지센터)', addr: '경기 여주시 가남읍 태평중앙1길 20', dist: 3.3, time: 4, note: '가남읍 생활밀접업종 652개(2023), 중심상권은 태평리', lat: 37.2023, lng: 127.5438 },
+      { id: 8, cat: '주말 수요원', region: '여주시', name: '여주 프리미엄 아울렛', addr: '경기 여주시 명품로 360', dist: 8.9, time: 14, note: '연 1,000만 명(2024 첫 돌파), 영업면적 5.34만㎡(2027년 +1만㎡ 확장)', lat: 37.2422, lng: 127.6122 },
+      { id: 9, cat: '주말 수요원', region: '여주시', name: '은아목장', addr: '경기 여주시 가남읍 금당5길 139', dist: 9.5, time: 18, note: '운영 중(가족 체험 목장) · 방문객 수 확인 불가', lat: 37.1695, lng: 127.5150 },
+      { id: 10, cat: '주말 수요원', region: '여주시', name: '여주곤충박물관', addr: '경기 여주시 명성로 114-146', dist: 14.3, time: 21, note: '방문객 수 확인 불가 · 가족 체험 시설', lat: 37.2835, lng: 127.6480 },
+      { id: 11, cat: '주말 수요원', region: '여주시', name: '주주팜', addr: '경기 여주시 점동면 가남로 1126-1', dist: 11.1, time: 13, note: '방문객 수 확인 불가 · 체험 농장', lat: 37.1945, lng: 127.6575 },
+      { id: 12, cat: '주말 수요원', region: '이천시', name: '테르메덴', addr: '경기 이천시 모가면 사실로 984', dist: 16.8, time: 20, note: '2025년 방문객 423,495명(비고: 25년 약 28만 명 수치 상충)', lat: 37.1972, lng: 127.4342 },
+      { id: 13, cat: '주말 수요원', region: '이천시', name: '시몬스 테라스', addr: '경기 이천시 모가면 사실로 988', dist: 16.6, time: 20, note: '방문객 수 확인 불가 · 테르메덴 인접 복합문화공간', lat: 37.1982, lng: 127.4375 },
+      { id: 14, cat: '주말 수요원', region: '여주시', name: '루덴시아', addr: '경기 여주시 산북면 금품1로 177', dist: 35.1, time: 37, note: '운영 중(유럽풍 테마파크) · 방문객 수 확인 불가', lat: 37.3925, lng: 127.4380 },
+      { id: 15, cat: '주말 수요원', region: '여주시', name: '남한강 출렁다리·신륵사 관광지', addr: '경기 여주시 천송동 575', dist: 13.8, time: 19, note: '출렁다리 누적 200만 명 초과(2025.12.29 기준)', lat: 37.2995, lng: 127.6565 },
+      { id: 16, cat: '주말 수요원', region: '여주시', name: '세종대왕릉(영릉)', addr: '경기 여주시 세종대왕면 영릉로 269-50', dist: 13.1, time: 18, note: '방문객 수 확인 불가 · 여주 대표 역사 관광지', lat: 37.3082, lng: 127.6032 },
+      { id: 17, cat: '골프', region: '여주시', name: '자유CC', addr: '경기 여주시 가남읍 자유그린길 69', dist: 3.1, time: 8, note: '골프장 20개·연 200만 명 이상(여주시 전체, 2023) · 최근접 골프장', lat: 37.2065, lng: 127.6015 },
+      { id: 18, cat: '골프', region: '여주시', name: '트리니티클럽', addr: '경기 여주시 가남읍 가남로 320-21', dist: 4.2, time: 10, note: '대상지 10km 이내 주요 회원제 골프장', lat: 37.2295, lng: 127.5890 },
+      { id: 19, cat: '골프', region: '여주시', name: '아리지CC', addr: '경기 여주시 가남읍 아리지그린길 68', dist: 4.1, time: 9, note: '대상지 10km 이내 주요 대중제 골프장', lat: 37.1825, lng: 127.5865 },
+      { id: 20, cat: '골프', region: '여주시', name: '솔모로CC', addr: '경기 여주시 가남읍 솔모로그린길 171', dist: 6.6, time: 11, note: '대상지 10km 이내 주요 골프장', lat: 37.1755, lng: 127.5615 },
+      { id: 21, cat: '골프', region: '여주시', name: '금강CC', addr: '경기 여주시 가남읍 금강그린길 84', dist: 5.6, time: 8, note: '대상지 10km 이내 주요 골프장', lat: 37.2345, lng: 127.5290 },
+      { id: 22, cat: '골프', region: '여주시', name: '남여주GC', addr: '경기 여주시 가여로 532', dist: 7.5, time: 13, note: '대상지 10km 이내 주요 대중제 골프장', lat: 37.2585, lng: 127.5955 },
+      { id: 23, cat: '골프', region: '여주시', name: '동여주CC(체력단련장)', addr: '경기 여주시 가남읍 그랜드그린길 107', dist: 5.8, time: 10, note: '대상지 10km 이내 주요 골프장', lat: 37.1815, lng: 127.5190 },
+      { id: 24, cat: '골프', region: '여주시', name: '해슬리나인브릿지', addr: '경기 여주시 명품1로 76', dist: 8.3, time: 15, note: '대상지 10km 이내 하이엔드 골프장(아울렛 인접)', lat: 37.2465, lng: 127.6240 },
+      { id: 25, cat: '골프', region: '여주시', name: '빅토리아GC', addr: '경기 여주시 가남읍 송삼로 191', dist: 10.9, time: 15, note: '가남읍 남부권 골프장', lat: 37.1525, lng: 127.5450 },
+      { id: 26, cat: '골프', region: '여주시', name: '더시에나 벨루토(구 세라지오)', addr: '경기 여주시 여양로 530', dist: 18.5, time: 24, note: '여주시 북부권 골프장', lat: 37.3385, lng: 127.6650 },
+      { id: 27, cat: '골프', region: '여주시', name: '360도CC', addr: '경기 여주시 강천면 부평로 609', dist: 25.2, time: 27, note: '여주시 동부권(강천면) 골프장', lat: 37.2435, lng: 127.7440 },
+      { id: 28, cat: '골프', region: '여주시', name: '오학파크골프장', addr: '경기 여주시 현암동 637-7', dist: 14.8, time: 18, note: '2025년 이용객 16.6만 명(여주 파크골프 전체 18.9만 명)', lat: 37.3045, lng: 127.6415 },
+      { id: 29, cat: '기타', region: '여주시', name: '여주도자세상', addr: '경기 여주시 신륵사길 7', dist: 13.9, time: 19, note: '도자기 판매·전시 시설. 관내 도예업체 92곳, 2026 축제 106.2만 명', lat: 37.2965, lng: 127.6525 },
+      { id: 30, cat: '기타', region: '이천시', name: '롯데프리미엄아울렛 이천점', addr: '경기 이천시 호법면 프리미엄아울렛로 177-74', dist: 23.3, time: 29, note: '규모 확인 불가 · 이천권 대형 아울렛', lat: 37.2415, lng: 127.4025 },
+      { id: 31, cat: '개발 호재', region: '여주시', name: '가남 일반산단 클러스터(신해리, 조성 중)', addr: '가남읍 신해리 일원(리 대표지번 기준 근사 위치)', dist: 1.9, time: 4, note: '271,663㎡, 2027.12 준공 목표, 고용 1,242명 예상(직선 약 1.1km)', lat: 37.2060, lng: 127.5585 },
+      { id: 32, cat: '개발 호재', region: '여주시', name: '가남역세권 도시개발(계획)', addr: '가남읍 태평리 452 일원', dist: 4.3, time: 6, note: '277,908㎡, 사업비 766억 원, 2029.12 구역지정 → 2034.12 준공 계획', lat: 37.1970, lng: 127.5495 },
+      { id: 33, cat: '개발 호재', region: '여주시', name: '태평지구 도시개발(완료)', addr: '가남읍 태평리 785-1 일원', dist: 3.6, time: 5, note: '59,317㎡, 465세대(단독58·공동407), 기반시설 완료(2024.1)', lat: 37.2005, lng: 127.5415 },
+      { id: 34, cat: '개발 호재', region: '여주시', name: '양귀리 초대형 물류센터(계획)', addr: '가남읍 양귀리 일대(리 대표지번 기준 근사 위치)', dist: 2.7, time: 6, note: '연면적 약 284,220㎡, 지하3~지상4층 2개동, 마스턴', lat: 37.2268, lng: 127.5815 },
+      { id: 35, cat: '개발 호재', region: '여주시', name: '가남하수처리장(증설 계획)', addr: '가남읍 일신로 166', dist: 0.9, time: 2, note: '4,000 → 7,700㎥/일(2025~2029) · 대상지 처리구역 포함 확인 필수', lat: 37.2075, lng: 127.5605 },
+      { id: 36, cat: '개발 호재', region: '용인시', name: '용인 반도체 클러스터(원삼면)', addr: '경기 용인시 처인구 원삼면 죽능리 1173', dist: 33.2, time: 39, note: 'SK하이닉스 1기 팹 2027.5 오픈 예정, 투자 31조 원(광역 서쪽)', lat: 37.1635, lng: 127.3260 },
+      { id: 37, cat: '교통', region: '여주시', name: '남여주TG (중부내륙)', addr: '경기 여주시 세종대왕면 광대리', dist: 5.5, time: 7, note: '대상지 최근접 고속도로 요금소 (중부내륙고속도로)', lat: 37.2494, lng: 127.5686 },
+      { id: 38, cat: '교통', region: '여주시', name: '여주TG (영동)', addr: '경기 여주시 점봉동 151', dist: 15.7, time: 17, note: '영동고속도로 진입 요금소', lat: 37.2555, lng: 127.6410 },
+      { id: 39, cat: '교통', region: '이천시', name: '이천TG (영동)', addr: '경기 이천시 대월면 사동리', dist: 17.5, time: 18, note: '영동고속도로 이천 방면 진입 요금소', lat: 37.2535, lng: 127.4560 },
+      { id: 40, cat: '교통', region: '충북 음성군', name: '감곡TG (중부내륙)', addr: '충북 음성군 감곡면 상우리 362-3', dist: 23.6, time: 21, note: '중부내륙고속도로 남부 진입 요금소', lat: 37.1190, lng: 127.6270 },
+      { id: 41, cat: '교통', region: '여주시', name: '서여주TG (중부내륙)', addr: '경기 여주시 세종대왕면 번도리', dist: 12.1, time: 13, note: '중부내륙고속도로 북부 진입 요금소', lat: 37.2925, lng: 127.5370 },
+      { id: 42, cat: '교통', region: '여주시', name: '가남역(중부내륙선)', addr: '경기 여주시 가남읍 설가로 820', dist: 4.6, time: 7, note: 'KTX-이음 하루 8편(판교 38~40분), 일평균 승하차 22명', lat: 37.1935, lng: 127.5545 },
+      { id: 43, cat: '교통', region: '여주시', name: '여주역(경강선)', addr: '경기 여주시 교동로 80', dist: 11.6, time: 16, note: '경강선 여주~원주 복선전철 2028.12 준공 목표', lat: 37.2830, lng: 127.6285 },
+      { id: 44, cat: '교통', region: '이천시', name: '부발역(경강선·중부내륙선)', addr: '경기 이천시 부발읍 신아로 87', dist: 12.5, time: 16, note: '경강선·중부내륙선 환승 거점역', lat: 37.2603, lng: 127.4907 }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 3. EXCEL ARCHIVE DATASET (ALL 71 ROWS ACROSS 11 SECTIONS OF SHEET 1)
+    // -----------------------------------------------------------------------
+    const EXCEL_ARCHIVE = [
+      // 1. 기본 개요 (6 rows)
+      { id: 1, sec: '1. 기본 개요', cat: '소재지', item: '대상지 주소', content: '경기도 여주시 가남읍 가남로 34(삼군리 358-3)', src: '기초조사(2026.12)', note: '-', status: '정상' },
+      { id: 2, sec: '1. 기본 개요', cat: '이용 현황', item: '현재 이용 현황', content: '일부 공간 스튜디오 2046 연극 의상(플레임즈), LED 설비 보관', src: '현황조사(2026.12)', note: '-', status: '정상' },
+      { id: 3, sec: '1. 기본 개요', cat: '광역 교통망', item: '인접 도로·고속도로', content: '영동고속도로, 중부내륙고속도로(남여주·감곡IC), 3번 국도', src: '기초조사(2026.12)', note: '-', status: '정상' },
+      { id: 4, sec: '1. 기본 개요', cat: '핵심 배후 거점', item: '주요 배후 시설', content: 'SK하이닉스 이천캠퍼스(차량 20분), 여주 프리미엄 아울렛(차량 15분), 자유CC·금강CC·아리지CC·솔모로CC·남여주GC', src: '기초조사(2026.12)', note: '-', status: '정상' },
+      { id: 5, sec: '1. 기본 개요', cat: '입지 포지셔닝', item: '주중/주말 포지션', content: '주중: 산단·통근 직장인 / 주말: 골프·목장·아울렛 레저객', src: '기획분석(2026.12)', note: '체류형 경유 거점', status: '정상' },
+      { id: 6, sec: '1. 기본 개요', cat: '주요 개발 호재', item: '핵심 개발 호재 요약', content: '가남 일반산단 클러스터(신해리 27.2만㎡, 2027.12 목표), 가남역세권 도시개발(27.8만㎡, 2034.12 계획), GTX-D 여주 연결(국가철도망 계획안)', src: '보도·공시 종합', note: '산업·주거 접경지', status: '정상' },
+
+      // 2. 인구·고용·주거 (9 rows)
+      { id: 7, sec: '2. 인구·고용·주거', cat: '인구', item: '총 인구 수', content: '여주시 113,147명 / 가남읍 13,866명', src: '2026년 10월 기준', note: '여주시 전체 인구의 약 12.3% 차지', status: '정상' },
+      { id: 8, sec: '2. 인구·고용·주거', cat: '인구', item: '총 인구 증감률', content: '여주시 -0.9%(-1,020명) / 가남읍 -1.6%(-226명)', src: '전년 동월 대비', note: '태평지구(465세대) 입주 및 가남 신해 일반산단(2027년 준공) 영향으로 증가 예상', status: '정상' },
+      { id: 9, sec: '2. 인구·고용·주거', cat: '인구', item: '평균 연령', content: '여주시 50.6세(65세 이상 약 29.9%) / 가남읍 51.5세(60대 남성 약 11%)', src: '초고령사회', note: '지역 내 고령층을 위한 생활밀착형 편의시설(병의원·마트 등) 기본 수요 견고', status: '정상' },
+      { id: 10, sec: '2. 인구·고용·주거', cat: '가구', item: '1인 세대 비중', content: '여주시 45.34% / 가남읍 50.08%', src: '2026년 10월 기준', note: '1~2인 특화 주거·소형 F&B·편의시설 수요 유효', status: '정상' },
+      { id: 11, sec: '2. 인구·고용·주거', cat: '고용', item: '고용률 / 실업률', content: '여주시 63.8% / 1.7% (가남읍: 수도권 외곽 제조·물류·농업 기반, 타 시군 대비 낮은 실업률)', src: '2025년 하반기 기준', note: '안정적인 주중 근로자 배후 수요 보유', status: '정상' },
+      { id: 12, sec: '2. 인구·고용·주거', cat: '주거', item: '매매 평단가', content: '여주시 전체 평균 654만 원(역세권·신축 1,500만 원) / 가남읍 평균 317~575만 원', src: '시세조사', note: '여주역세권·신축과 가남읍 외곽 구축 간 가격 양극화 뚜렷', status: '정상' },
+      { id: 13, sec: '2. 인구·고용·주거', cat: '주거', item: '월세 시세', content: '여주시 구축 500~1,000/30~50만·신축 2,000/90~100만 / 가남읍 500~1,000/30~45만', src: '노후 단지 위주', note: '신축 공급 희소로 산단 조성 시 신축 기숙사형 주거·오피스텔 수요 예상', status: '정상' },
+      { id: 14, sec: '2. 인구·고용·주거', cat: '상권', item: '외식 인프라', content: '여주시 한식 약 1,323·카페 약 257·주점 약 168 / 가남읍 노후 일반 한식당·구도심 소형 카페 위주', src: '1차 조사', note: '외지 관광객·산단 직장인 체류·회식 공간 부족 → 룸 구비 대형 식당·카페·DT 니즈', status: '정상' },
+      { id: 15, sec: '2. 인구·고용·주거', cat: '상권', item: '여가 인프라', content: '여주시 골프장 약 20여 개소·캠핑장 다수 / 가남읍 대형 골프장 밀집 및 레저 경유지', src: '기초조사', note: '라운딩 전후 거점 부족, 광역 레저 동선 경유 상권 부족', status: '정상' },
+
+      // 3. 주중·주말 수요 (2 rows)
+      { id: 16, sec: '3. 주중·주말 수요', cat: '주중', item: '주중 유동·피크·요구시설', content: '가남 정주 1.38만·하이닉스 출퇴근·제조업체 임직원 | 피크: 07~09, 11:30~13:30, 17:30~19:30 | 빠른 회전(30~90분)', src: '수요분석', note: '요구시설: 드라이브스루, 점심특선·깔끔한 회식 식당, 1인 주거·생활편의', status: '정상' },
+      { id: 17, sec: '3. 주중·주말 수요', cat: '주말·공휴일', item: '주말 유동·피크·요구시설', content: '아울렛·반경 10km 골프장·목장·테르메덴·루덴시아 | 피크: 11~17시, 골프 06~08·13~16시 | 체류 1~2시간+', src: '수요분석', note: '요구시설: 대형 주차장(필수), 대형 베이커리·브런치, 4~8인 룸 한식, 야외정원·키즈', status: '정상' },
+
+      // 4. 상권·업종 (6 rows)
+      { id: 18, sec: '4. 상권·업종', cat: '여주시', item: '상권 규모', content: '상권 27곳, 생활밀접업종 5,187개(음식 2,043·소매 1,739·서비스 1,405). 개업 715·폐업 626', src: '경기도시장상권진흥원(2023)', note: '-', status: '정상' },
+      { id: 19, sec: '4. 상권·업종', cat: '가남읍', item: '점포 수 · 개폐업', content: '생활밀접업종 652개. 개업/폐업 2021년 85/62, 2022년 90/71, 2023년 94/83. 유동인구 ha당 10명', src: '경기도시장상권진흥원(2023)', note: '개업이 폐업보다 많으나 폐업 건수가 3년 연속 늘어남', status: '정상' },
+      { id: 20, sec: '4. 상권·업종', cat: '가남읍', item: '음식점 구성', content: '가남읍 음식점 349곳(한식 186·카페 29). 여주시 2,395곳(한식 1,189·카페 249)', src: '업소 집계 사이트(유닛바로, 2026.12.6)', note: '1차 조사 수치(한식 약 1,323·카페 약 257)와 상이. 집계 기준·시점 차이 추정', status: '확인 필요' },
+      { id: 21, sec: '4. 상권·업종', cat: '가남읍', item: '중심상권 성격', content: '중심상권은 태평리. 주고객 20~40대 직장인. 의류 등은 이천·장호원으로 유출', src: '여주시사', note: '작성 연도 오래된 자료 가능성. 대상지에서 태평리 중심까지 도로 3.3km', status: '확인 필요' },
+      { id: 22, sec: '4. 상권·업종', cat: '대상지 인근', item: '삼군리 등록 업소(105곳)', content: '한식 18, 제조업 11, 건설·건축 9, 카페 6 등', src: '카카오맵 검색(2026.12.18)', note: '지도 서비스 등록 기준이라 폐업·미등록 업소 오차 가능', status: '확인 필요' },
+      { id: 23, sec: '4. 상권·업종', cat: '대상지 인근', item: '반경 500m 업소', content: '등록 업소 52곳 중 음식점 21곳(한식 14·카페 4), 편의점 2곳. 카페: 카페오름, 수이커피, 카페도토리, 좋은아침페스츄리 여주가남점', src: '카카오맵 검색(2026.12.18)', note: '삼군사거리 주변 근로자 한식당 밀집. 대형 카페·룸 식당 유무 현장 확인 필요', status: '확인 필요' },
+
+      // 5. 개발 호재 (11 rows)
+      { id: 24, sec: '5. 개발 호재', cat: '산업단지', item: '가남 일반산단 클러스터(신해리)', content: '271,663㎡(약 8.2만 평), 5개 지구, 사업비 679억 원, 반도체 소부장. 2027.12 준공 목표. 예상 고용 1,242명(직접 859·간접 383)', src: '경기도 보도자료(2025.7) · 고시', note: '대상지에서 직선 약 1.1km(근사). 준공 시점은 목표치', status: '정상' },
+      { id: 25, sec: '5. 개발 호재', cat: '산업단지', item: '가남 산단 분양 계획', content: '분양가 3.3㎡당 240여만 원 계획, 20개 이상 기업 유치 추진, "하이닉스 12분 거리" 소개', src: '경인일보(2026.10.14)', note: '중개사 블로그는 2028년 준공 표기', status: '정상' },
+      { id: 26, sec: '5. 개발 호재', cat: '산업단지', item: '가남 신해6 일반산단', content: '계획 수립 단계. 2026년 말 국토부 지정계획 심의 목표. 에스앤에스 1만 6,500㎡·450억 원 투자(2026~2032)', src: '뉴스1(2026.4) · 글로벌이코노믹', note: '-', status: '정상' },
+      { id: 27, sec: '5. 개발 호재', cat: '도시개발', item: '가남역세권 도시개발', content: '태평리 452 일원 277,908㎡, 사업비 766억 원, 시행 여주시. 2029.12 구역지정 → 2034.12 준공 계획', src: '지방재정 공시자료(2026.8)', note: '구역지정 전 단계. 일정 변동 가능성 있음', status: '확인 필요' },
+      { id: 28, sec: '5. 개발 호재', cat: '도시개발', item: '태평지구', content: '59,317㎡, 사업비 189억 원, 계획인구 1,208명·465세대(단독 58·공동 407). 2024.1 기반시설 완료', src: '뉴시스(2024.1.3) · 중도일보', note: '공동주택 착공·입주 시점은 확인 불가', status: '확인 필요' },
+      { id: 29, sec: '5. 개발 호재', cat: '물류', item: '양귀리 초대형 물류센터', content: '연면적 약 284,220㎡, 지하 3층~지상 4층 2개 동, 자산관리회사 마스턴', src: '머니투데이(2026.1.21)', note: '착공·준공 일정과 정확한 지번은 확인 불가', status: '확인 필요' },
+      { id: 30, sec: '5. 개발 호재', cat: '기반시설', item: '가남공공하수처리시설 증설', content: '신해리 98, 처리용량 4,000 → 7,700㎥/일, 2025~2029년', src: '여주시의회 회의 부록', note: '삼군리(대상지) 처리구역 포함 여부 확인 불가 → 여주시 하수과 문의 필수(정화조 30인용 해소 직결)', status: '확인 필요' },
+      { id: 31, sec: '5. 개발 호재', cat: '철도', item: 'GTX-D 여주 연결', content: '제5차 국가철도망 구축계획안에 반영', src: '연합뉴스(2026.12.4) · 아이뉴스24', note: '-', status: '정상' },
+      { id: 32, sec: '5. 개발 호재', cat: '철도', item: '경강선 여주~원주 복선전철', content: '22.171km, 사업비 1조 934억 원, 2028년 12월 준공 목표', src: '강원일보(2026.12.15)', note: '대상지 최근접 역은 가남역(중부내륙선)', status: '정상' },
+      { id: 33, sec: '5. 개발 호재', cat: '도로', item: '지방도 333호선 확포장', content: '가남111정거장 진입도로 확포장(태평리), 공사기간 ~2026.12.31', src: '공사 공고 게시글', note: '-', status: '정상' },
+      { id: 34, sec: '5. 개발 호재', cat: '광역 산업', item: '용인 반도체 클러스터(원삼면)', content: 'SK하이닉스 1기 팹 2027년 5월 오픈 예정, 투자 31조 원', src: '뉴스핌(2026.11.10)', note: '도로 약 33km·차량 약 39분(추정). 가남 일대 협력사 수요 연계 근거 부족', status: '확인 필요' },
+
+      // 6. 토지·인허가 (5 rows)
+      { id: 35, sec: '6. 토지·인허가', cat: '토지', item: '지번 · 지목 · 면적', content: '삼군리 358-3, 공장용지, 2,311㎡', src: '토지이음(2026.12.18)', note: '2,311㎡ ≒ 699평으로 1차 보고서 대지면적과 일치', status: '정상' },
+      { id: 36, sec: '6. 토지·인허가', cat: '용도지역', item: '용도지역 · 지구', content: '계획관리지역, 성장관리계획구역(일반형), 소로1류(폭 10~12m) 접합', src: '토지이음(2026.12.18)', note: '계획관리지역: 비도시지역 관리지역 중 개발 허용 폭이 가장 넓음', status: '정상' },
+      { id: 37, sec: '6. 토지·인허가', cat: '규제', item: '다른 법령 규제', content: '가축사육제한구역, 배출시설설치제한지역(물환경보전법), 자연보전권역(수도권정비계획법)', src: '토지이음(2026.12.18) · 서울신문', note: '배출시설설치제한지역: 카페·음식점 등 오수 업종은 정화조 용량·하수관로 연결 별도 확인 필요', status: '확인 필요' },
+      { id: 38, sec: '6. 토지·인허가', cat: '밀도', item: '건폐율 · 용적률', content: '계획관리지역 건폐율 40%·용적률 100% 이하. 성장관리계획 수립 지역은 50%·125% 이하', src: '여주시 도시계획 조례(2026.9.28 시행)', note: '-', status: '정상' },
+      { id: 39, sec: '6. 토지·인허가', cat: '가격', item: '개별공시지가', content: '확인 불가', src: '토지이음', note: '조회 화면에서 값 추출 불가 → 부동산공시가격알리미 직접 조회 필요', status: '확인 불가' },
+
+      // 7. 교통·접근성 (6 rows)
+      { id: 40, sec: '7. 교통·접근성', cat: '고속도로', item: '최근접 요금소', content: '남여주TG 5.5km·7분 / 서여주TG 12.1km·13분 / 여주TG 15.7km·17분 / 이천TG 17.5km·18분 / 감곡TG 23.6km·21분', src: 'OSRM 경로계산(2026.12.18)', note: '추정치이며 실시간 교통 미반영. 실제 주행 확인 필요', status: '확인 필요' },
+      { id: 41, sec: '7. 교통·접근성', cat: '철도', item: '가남역(중부내륙선)', content: '도로 4.6km·약 7분. KTX-이음 하루 8편, 판교까지 38~40분. 일평균 승하차 22명', src: 'K-Rail Tracker · K-Raildex', note: '집계 사이트 수치로 코레일 공식 통계 대조 필요. 현재 철도 유입 수요 작음', status: '확인 필요' },
+      { id: 42, sec: '7. 교통·접근성', cat: '철도', item: '여주역 · 부발역', content: '여주역(경강선) 도로 11.6km·약 16분 / 부발역(경강선·중부내륙선) 12.5km·약 16분', src: 'OSRM 경로계산(2026.12.18)', note: '-', status: '정상' },
+      { id: 43, sec: '7. 교통·접근성', cat: '교통량', item: '국도 3호선 가남읍 지점', content: '상시조사 지점(0328-02) 일 교통량 10,693~19,221대(12월 24~31일 구간)', src: '경기도 교통DB(연도 미기재)', note: '조사 연도 미표기 확인 필요. 대상지 앞 가남로(지방도) 교통량은 확인 불가', status: '확인 필요' },
+      { id: 44, sec: '7. 교통·접근성', cat: '교통량', item: 'IC별 진출입 교통량', content: '확인 불가', src: '공공데이터포털(원자료)', note: '원자료 파일 내려받아 남여주·여주·이천 영업소별 직접 집계 필요', status: '확인 불가' },
+      { id: 45, sec: '7. 교통·접근성', cat: '접근', item: '대상지 앞 도로 · 교차로', content: '소로1류(폭 10~12m) 접합. 삼군사거리까지 직선 약 0.32km', src: '토지이음(2026.12.18) · 카카오맵', note: '대형 차량 진출입, 주차 가능 대수는 현장 확인 필요', status: '확인 필요' },
+
+      // 8. 산업·고용 배후 (5 rows)
+      { id: 46, sec: '8. 산업·고용 배후', cat: '여주시', item: '사업체 · 종사자', content: '사업체 18,780개·종사자 59,946명. 이 중 제조업 1,595개·9,344명', src: '여주시청 통계(2022)', note: '-', status: '정상' },
+      { id: 47, sec: '8. 산업·고용 배후', cat: '가남읍', item: '종사자 수', content: '9,609명', src: '상권 집계 사이트(SG-ON, 2024)', note: '집계 사이트 수치로 통계청 전국사업체조사 원자료 대조 필요', status: '확인 필요' },
+      { id: 48, sec: '8. 산업·고용 배후', cat: '가남읍', item: '주요 공장 종업원', content: '에이스침대 158명, 에스앤에스 110명, 디엠에스 79명 등', src: '공공데이터포털(공장등록현황)', note: '파일 기준일 확인 필요. 반경 3km 내 에이스침대·벽산·비씨월드제약·KCC글라스 위치', status: '확인 필요' },
+      { id: 49, sec: '8. 산업·고용 배후', cat: '가남읍', item: '물류창고', content: '무신사로지스틱스 75,824㎡, LX판토스 10,557㎡ 등 등록', src: '국가물류통합정보센터', note: '무신사 여주3물류센터 도로 2.7km. 상주 인원은 확인 불가', status: '확인 필요' },
+      { id: 50, sec: '8. 산업·고용 배후', cat: '이천', item: 'SK하이닉스 이천캠퍼스', content: '근무 인원 약 2만 명', src: '개인 블로그(2026.2 보도 인용)', note: '공식 자료 미확인(근거 부족). 대상지에서 도로 12.0km·약 17분(추정)', status: '확인 필요' },
+
+      // 9. 관광·레저 (8 rows)
+      { id: 51, sec: '9. 관광·레저', cat: '쇼핑', item: '여주 프리미엄 아울렛', content: '연 방문객 1,000만 명(2024년 첫 돌파). 영업면적 5.34만㎡, 2027년까지 1만㎡ 확장 계획', src: '매일경제(2024) · 경향신문', note: '대상지에서 도로 8.9km·약 14분(추정)', status: '정상' },
+      { id: 52, sec: '9. 관광·레저', cat: '관광 전체', item: '여주시 관광객 · 정책', content: '2025년 관광객 600만 명. 남한강 출렁다리 누적 200만 명 초과(2025.12.29). 2027 "관광 확산의 해" 41개 과제·500억 목표', src: '아주경제(2026.12.11) · 네이트뉴스', note: '-', status: '정상' },
+      { id: 53, sec: '9. 관광·레저', cat: '도자', item: '여주도자기축제 · 도예업체', content: '2026년 축제 방문객 106.2만 명. 관내 도예업체 92곳', src: '아시아경제(2026.5.13)', note: '업체별 재고 규모는 확인 불가', status: '확인 필요' },
+      { id: 54, sec: '9. 관광·레저', cat: '골프', item: '골프장 수 · 내장객', content: '골프장 20개, 연 내장객 200만 명 이상(2023년). 골프장 상생 바우처 1인 1만 원', src: '뉴시스(2024.7.25)', note: '대상지 도로 10km 안에 8곳 위치', status: '정상' },
+      { id: 55, sec: '9. 관광·레저', cat: '골프', item: '파크골프', content: '2025년 이용객 18.9만 명, 이 중 오학파크골프장 16.6만 명', src: '경인일보(2025)', note: '오학파크골프장은 대상지에서 도로 14.8km', status: '정상' },
+      { id: 56, sec: '9. 관광·레저', cat: '스파', item: '이천 테르메덴', content: '2025년 방문객 423,495명', src: '관광 집계 사이트(spotts, 2025)', note: '비고에 "25년 약 연 28만 명 방문" 기재 — 수치 상충 확인 필요', status: '확인 필요' },
+      { id: 57, sec: '9. 관광·레저', cat: '체험', item: '은아목장 · 주주팜 · 여주곤충박물관', content: '은아목장(가남읍 금당5길 139) 운영 중. 주주팜·여주곤충박물관 지도 등록 확인', src: '은아목장 홈페이지(2026.12.18) · 카카오맵', note: '-', status: '정상' },
+      { id: 58, sec: '9. 관광·레저', cat: '테마', item: '루덴시아', content: '산북면 금품1로 177, 운영 중', src: '루덴시아 홈페이지(2026.12.18)', note: '대상지에서 도로 35.1km·약 37분(추정)', status: '정상' },
+
+      // 10. 부동산 시세 (8 rows)
+      { id: 59, sec: '10. 부동산 시세', cat: '대상지', item: '매각 희망가 평당가(2025 인하가)', content: '10억 원 ÷ 699평 = 평당 약 143만 원', src: '1차 보고서(성현주, 2026.12)', note: '토지·건물 일괄 가격. 10억 원 인하 후에도 매각 불발', status: '정상' },
+      { id: 60, sec: '10. 부동산 시세', cat: '대상지', item: '매각 희망가 평당가(인하 검토가)', content: '8억 원 ÷ 699평 = 평당 약 114만 원', src: '1차 보고서(성현주, 2026.12)', note: '3안 ⓑ 현 상태 8억 원 인하 후 매수자 대기', status: '정상' },
+      { id: 61, sec: '10. 부동산 시세', cat: '토지 실거래', item: '가남읍 · 삼군리 실거래', content: '가남읍 대지 평당 50만 원, 밭·논 22만 원, 임야 39만 원. 삼군리 밭·논 72만 원', src: '땅지도(최근 12개월)', note: '공장용지 실거래 사례는 확인 불가 → 국토부 실거래가 공개시스템 직접 조회 필요', status: '확인 불가' },
+      { id: 62, sec: '10. 부동산 시세', cat: '매물 호가', item: '본두리 공장·창고', content: '대지 4,379㎡(1,324.6평)·건물 326㎡, 9억 원, 계획관리지역', src: '당근부동산(게시일 미기재)', note: '대지 기준 평당 약 68만 원. 건물 비중이 작아 단순 비교 어려움', status: '확인 필요' },
+      { id: 63, sec: '10. 부동산 시세', cat: '매물 호가', item: '신해리 토지', content: '26,172.89㎡, 63.3억 원, 평당 80만 원(농림지역)', src: '토지 매물 사이트', note: '용도지역이 달라 참고용', status: '정상' },
+      { id: 64, sec: '10. 부동산 시세', cat: '매물 호가', item: '양귀리 창고 매매', content: '평당 344만 원', src: '중개사 블로그', note: '호가. 면적 기준(대지/건물) 원문 확인 필요', status: '확인 필요' },
+      { id: 65, sec: '10. 부동산 시세', cat: '임대', item: '가남읍 창고 임대료', content: '평당 월 2.8만~3.2만 원', src: '중개사 블로그 ①②(2025~2026)', note: '2안(수장고) 평당 2.0만 원 가정과 비교 가능하나 건물 누수 차이 감안 필요', status: '정상' },
+      { id: 66, sec: '10. 부동산 시세', cat: '분양', item: '가남 산단 클러스터 분양가', content: '3.3㎡당 240여만 원 계획', src: '경인일보(2026.10.14)', note: '조성 완료된 산업용지 가격으로 참고용', status: '정상' },
+
+      // 11. 행정·정책 (5 rows)
+      { id: 67, sec: '11. 행정·정책', cat: '도시계획', item: '2035 여주 도시기본계획', content: '계획인구 13.2만 명, 4개 생활권(여주능서·가남·북내·대신)', src: '경기도 고시·공고', note: '가남 생활권의 세부 발전 방향은 원문 확인 필요', status: '확인 필요' },
+      { id: 68, sec: '11. 행정·정책', cat: '수도권 규제', item: '자연보전권역', content: '여주시 전역이 자연보전권역', src: '서울신문', note: '한강 수질 보전 목적 대규모 개발·공장 신증설 제한. 대상지 실무 제한 여부 확인 필요', status: '확인 필요' },
+      { id: 69, sec: '11. 행정·정책', cat: '관광 정책', item: '2027 관광 확산의 해', content: '41개 과제, 추가 소비 500억 원 목표, 아울렛 공동 프로모션', src: '아주경제(2026.12.11)', note: '민간 시설 대상 지원사업 유무는 확인 불가', status: '확인 필요' },
+      { id: 70, sec: '11. 행정·정책', cat: '지원 사업', item: '골프장 상생 바우처', content: '골프장 이용객 1인 1만 원 지역 바우처', src: '뉴시스(2024.7.25)', note: '2026~2027년 계속 시행 여부, 사용처 가맹 조건 확인 불가', status: '확인 필요' },
+      { id: 71, sec: '11. 행정·정책', cat: '지원 사업', item: '유휴시설 활용 · 도자 관련 보조사업', content: '확인 불가', src: '-', note: '해당 공고 미확인 → 여주시 기업지원과·여주세종문화관광재단 문의 필요', status: '확인 불가' }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 4. DEVELOPMENT PIPELINE TIMELINE (11 PROJECTS)
+    // -----------------------------------------------------------------------
+    const TIMELINE_DATA = [
+      { phase: '단기', year: '2024.01 완료', cat: '도시개발', title: '태평지구 도시개발', detail: '59,317㎡ · 189억 원 · 465세대(단독 58·공동 407) 기반시설 완료', note: '공동주택 착공·입주 시점 미확인' },
+      { phase: '단기', year: '~2026.12', cat: '도로', title: '지방도 333호선 확포장', detail: '가남111정거장 진입도로 확포장(태평리)', note: '공사기간 2026.12.31 예정' },
+      { phase: '단기', year: '2026 말 심의', cat: '산업단지', title: '가남 신해6 일반산단', detail: '국토부 지정계획 심의 목표 · 에스앤에스 1.65만㎡·450억 투자(2026~2032)', note: '계획 수립 단계' },
+      { phase: '단기', year: '2027.05 오픈', cat: '광역 산업', title: '용인 반도체 클러스터(원삼면)', detail: 'SK하이닉스 1기 팹 오픈 예정 · 투자 31조 원', note: '도로 33.2km·39분(협력사 유입 근거 부족)' },
+      { phase: '단기', year: '2027.12 목표', cat: '산업단지', title: '가남 일반산단 클러스터(신해리)', detail: '271,663㎡(8.2만 평) · 679억 원 · 반도체 소부장 · 고용 1,242명', note: '대상지 직선 1.1km · 분양가 240만/평' },
+      { phase: '단기', year: '2027년 계획', cat: '산업단지', title: '가남 산단 20개+ 기업 분양', detail: '3.3㎡당 240여만 원 분양 추진 · "하이닉스 12분 거리"', note: '일부 중개사 2028년 준공 표기' },
+      { phase: '중기', year: '2028.12 목표', cat: '철도', title: '경강선 여주~원주 복선전철', detail: '22.171km · 사업비 1조 934억 원', note: '최근접 역은 가남역(중부내륙선)' },
+      { phase: '중기', year: '2025~2029', cat: '기반시설', title: '가남공공하수처리시설 증설', detail: '신해리 98 · 처리용량 4,000 → 7,700㎥/일 증설', note: '삼군리 처리구역 포함 여부 확인 필수' },
+      { phase: '장기', year: '2034.12 계획', cat: '도시개발', title: '가남역세권 도시개발', detail: '태평리 452 일원 277,908㎡ · 766억 원 · 2029.12 구역지정 예정', note: '구역지정 전 단계, 일정 변동 가능' },
+      { phase: '미정', year: '일정 미정', cat: '물류', title: '양귀리 초대형 물류센터', detail: '연면적 약 284,220㎡ · 지하3~지상4층 2개동 · 마스턴', note: '착공·준공 일정 및 정확 지번 미확인' },
+      { phase: '미정', year: '계획안 반영', cat: '철도', title: 'GTX-D 여주 연결', detail: '제5차 국가철도망 구축계획안 반영', note: '장기 광역철도 호재(확정·착공 미정)' }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 5. GLOSSARY DATASET (18 TERMS)
+    // -----------------------------------------------------------------------
+    const GLOSSARY_DATA = [
+      { cat: '인허가·법령', term: '계획관리지역', desc: '도시지역으로의 편입이 예상되는 비도시지역으로, 관리지역(보전·생산·계획) 중 개발 허용 범위가 가장 넓습니다.', point: '대상지 해당. 일반음식점·휴게음식점(카페)·창고·근생 등 폭넓은 용도 검토 가능.' },
+      { cat: '인허가·법령', term: '성장관리계획구역(일반형)', desc: '난개발을 방지하고 계획적 개발을 유도하기 위해 지자체가 지정하는 구역으로, 기준 충족 시 건폐율·용적률 인센티브를 제공합니다.', point: '여주시 조례 기준 건폐율 40→50%, 용적률 100→125% 완화 적용 가능.' },
+      { cat: '인허가·법령', term: '건폐율 · 용적률', desc: '건폐율은 대지면적 대비 건축면적(바닥), 용적률은 대지면적 대비 연면적(총 바닥 합계) 비율입니다.', point: '대상지 699평 기준 완화 적용 시 최대 건축 349.5평, 최대 연면적 873.8평.' },
+      { cat: '인허가·법령', term: '배출시설설치제한지역', desc: '물환경보전법에 따라 상수원 수질 보전을 위해 특정 폐수 배출시설 신설을 제한하는 지역입니다.', point: '대상지 해당. 대형 카페·식당 전환 시 정화조 30인용 제약 및 하수관로 연결 필수 확인.' },
+      { cat: '인허가·법령', term: '자연보전권역', desc: '수도권정비계획법상 한강 수질과 녹지 보전을 위해 대규모 택지·공장 신증설 등을 제한하는 권역입니다.', point: '여주시 전역 해당. 대상지(699평) 규모에서 실제 걸리는 행위 제한은 여주시 확인 필요.' },
+      { cat: '인허가·법령', term: '정화조 30인용 제약', desc: '공공하수관로 미연결 지역에서 개인하수처리시설(정화조) 용량 제한으로 인해 대형 F&B 인허가가 막히는 리스크입니다.', point: '가남공공하수처리시설 증설(2025~2029) 구역에 삼군리 포함 여부가 F&B 성패의 핵심.' },
+      { cat: '인허가·법령', term: '지목 (공장용지)', desc: '토지의 주된 용도를 법적으로 분류한 항목입니다. 타 업종(카페·식당 등) 건축·용도변경 시 지목 변경 및 개발부담금을 검토합니다.', point: '대상지는 공장용지 2,311㎡(699평). 수장고·물류 활용 시 유리, F&B 전환 시 용도변경 검토.' },
+      { cat: '인허가·법령', term: '소로1류 (폭 10~12m)', desc: '도시계획시설 도로 분류 중 폭 10m 이상 12m 미만의 소규모 도로를 뜻합니다.', point: '대상지 전면 접합 도로. 왕복 2차로 수준이나 대형 차량 진출입·주차 동선 현장 실사 필요.' },
+      { cat: '인허가·법령', term: '개별공시지가', desc: '지자체가 매년 공시하는 개별 필지당 ㎡ 기준 토지 가격으로, 세금 및 감정평가의 기초가 됩니다.', point: '토지이음 자동 추출 불가 → 부동산공시가격알리미에서 직접 조회 필요.' },
+      { cat: '교통·입지', term: '등시선 (Isochrone)', desc: '특정 거점에서 동일한 차량·도보 이동 시간(예: 10분·20분·30분) 내에 도달 가능한 범위를 지도에 나타낸 영역입니다.', point: '지도 탭에서 5/12/22km 원형 및 44개 거점 차량 소요시간(분) 필터로 확인 가능.' },
+      { cat: '교통·입지', term: 'OSRM 경로 추정', desc: 'OpenStreetMap 도로망 데이터를 기반으로 최단 도로거리와 차량 소요시간을 계산하는 오픈소스 라우팅 엔진입니다.', point: '엑셀 44개 거점 거리·시간의 산출 기준. 실시간 교통 정체는 미반영되어 주행 실사 필요.' },
+      { cat: '교통·입지', term: '체류형 경유 거점', desc: '주변 대형 집객 시설(아울렛·골프장·산단)을 오가는 차량이 중간에 들러 식사·휴식·체험 후 이동하는 상권 포지션입니다.', point: '주중(산단·하이닉스) + 주말(골프·아울렛) 양수요를 동시에 흡수하는 대상지 핵심 전략.' },
+      { cat: '교통·입지', term: 'KTX-이음 (중부내륙선)', desc: '판교~부발~가남~충주~문경 구간을 운행하는 준고속열차입니다.', point: '가남역(4.6km·7분) 하루 8편·판교 38~40분이나, 일 승하차 22명으로 현재 철도 유입은 미미.' },
+      { cat: '상권·사업', term: '생활밀접업종', desc: '외식·소매·생활서비스 등 지역 주민과 유동인구의 일상 소비와 직결되는 대표 100대 업종군을 말합니다.', point: '여주시 5,187개 / 가남읍 652개. 가남읍은 폐업이 3년 연속 증가해 차별화 필수.' },
+      { cat: '상권·사업', term: '1인 세대 비중', desc: '전체 가구 중 1인 단독 가구가 차지하는 비율로, 소형 주거·간편식·생활편의 수요의 척도입니다.', point: '가남읍 50.08%(여주시 45.34% 대비 +4.74%p). 산단 근로자·고령 단독가구 영향.' },
+      { cat: '상권·사업', term: '초고령사회', desc: '전체 인구 중 만 65세 이상 고령 인구 비율이 20% 이상인 사회를 말합니다.', point: '여주시 65세 이상 29.9%(평균 50.6세), 가남읍 평균 51.5세 → 외부 유입형 모델 필수.' },
+      { cat: '상권·사업', term: '2안(수장고) vs 3안 ⓑ(매각)', desc: '1차 사업성 검토에서 도출된 대안 중, 유휴 건물을 보관·수장고로 임대(평당 2.0만)하거나 8억 원으로 인하 매각하는 방안입니다.', point: '시뮬레이터에서 8억(평당 114만) 매각 vs 수장고 임대 연 기대수익률을 직접 비교 가능.' },
+      { cat: '상권·사업', term: '골프장 상생 바우처', desc: '여주시가 관내 골프장 이용객의 지역 상권 소비를 유도하기 위해 지급하는 1인 1만 원 지역 바우처 정책입니다.', point: '10km 내 골프장 8곳 연계 가능성 높음. 2026~2027 지속 여부 및 가맹 조건 확인 필요.' }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 6. DUE DILIGENCE CHECKLIST (8 CRITICAL TASKS)
+    // -----------------------------------------------------------------------
+    const DD_TASKS = [
+      { id: 'dd1', priority: '긴급', title: '가남공공하수처리장 증설 처리구역(삼군리) 포함 여부 문의', detail: '여주시 하수과 문의 — 정화조 30인용 제약 해소 및 대형 F&B 인허가 직결' },
+      { id: 'dd2', priority: '긴급', title: '대상지 개별공시지가 및 공장용지 국토부 실거래가 직접 조회', detail: '부동산공시가격알리미 및 국토부 실거래가 공개시스템 조회(엑셀 확인 불가 2건)' },
+      { id: 'dd3', priority: '높음', title: '기존 건물 누수 상태 및 수장고·리모델링 보수비 견적 실사', detail: '2안(수장고 평당 2.0만) 가정 타당성 및 창고 시세(2.8~3.2만) 격차 점검' },
+      { id: 'dd4', priority: '높음', title: '소로1류(폭 10~12m) 대형 차량 진출입 및 주차 가능 대수 현장 측정', detail: '주말 대형 카페·식당 추진 시 필수 주차면 확보 가능 여부 실측' },
+      { id: 'dd5', priority: '중간', title: '남여주·여주·이천 영업소 IC별 진출입 교통량 원자료 집계', detail: '공공데이터포털 원자료 다운로드 및 국도 3호선 상시조사 연도 확인' },
+      { id: 'dd6', priority: '중간', title: '반경 500m 대형 카페·4~8인 룸 식당 경쟁 현황 현장 답사', detail: '삼군사거리 주변 식당가 및 등록 카페 4곳(오름·수이·도토리·좋은아침) 영업 확인' },
+      { id: 'dd7', priority: '중간', title: '자연보전권역 내 699평 규모 실제 건축·용도변경 제한 확인', detail: '여주시 건축과/허가과 사전 협의' },
+      { id: 'dd8', priority: '일반', title: '유휴시설·도자 보조사업 및 골프장 상생 바우처 가맹 조건 문의', detail: '여주시 기업지원과 · 여주세종문화관광재단 공고 확인' }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 7. TAB NAVIGATION
+    // -----------------------------------------------------------------------
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.section-panel').forEach(el => {
+        el.classList.toggle('hidden', el.id !== `tab-${tabId}`);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === tabId;
+        btn.className = isActive
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-[#2563EB] text-white shadow-sm'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isActive = btn.dataset.navMobile === tabId;
+        btn.className = isActive
+          ? 'mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white'
+          : 'mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+      });
+
+      if (tabId === 'map' && leafletMap) {
+        setTimeout(() => leafletMap.invalidateSize(), 120);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. CHART.JS INITIALIZATION (5 CHARTS)
+    // -----------------------------------------------------------------------
+    const DONUT_DATASETS = {
+      yeoju: {
+        subtitle: '여주시 생활밀접업종 5,187개 (상권 27곳, 개업 715·폐업 626 / 2023)',
+        labels: ['음식업 (2,043)', '소매업 (1,739)', '생활서비스 (1,405)'],
+        data: [2043, 1739, 1405],
+        colors: ['#2563EB', '#0D9488', '#D97706']
+      },
+      ganam: {
+        subtitle: '가남읍 음식점 총 349곳 구성 (유닛바로 2026.12 기준)',
+        labels: ['한식 (186)', '기타 음식·주점 (134)', '카페 (29)'],
+        data: [186, 134, 29],
+        colors: ['#2563EB', '#94A3B8', '#D97706']
+      },
+      samgun: {
+        subtitle: '삼군리 카카오맵 등록 업소 총 105곳 (2026.12.18 조회)',
+        labels: ['기타 업종 (61)', '한식 (18)', '제조업 (11)', '건설·건축 (9)', '카페 (6)'],
+        data: [61, 18, 11, 9, 6],
+        colors: ['#CBD5E1', '#2563EB', '#475569', '#0D9488', '#D97706']
+      },
+      radius500: {
+        subtitle: '대상지 반경 500m 등록 업소 총 52곳 (음식점 21·편의점 2 포함)',
+        labels: ['기타 업소 (29)', '한식 (14)', '카페 (4)', '기타 음식 (3)', '편의점 (2)'],
+        data: [29, 14, 4, 3, 2],
+        colors: ['#CBD5E1', '#2563EB', '#D97706', '#60A5FA', '#0D9488']
+      }
+    };
+
+    function initCharts() {
+      try {
+        if (typeof Chart === 'undefined') return;
+        Chart.defaults.font.family = "'Pretendard', 'Inter', 'Noto Sans KR', sans-serif";
+        Chart.defaults.color = '#475569';
+
+        // 1) 여주시 vs 가남읍 인구·세대 비교
+        const ctx1 = document.getElementById('chartCompareDemo');
+        if (ctx1) {
+          chartCompareDemo = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+              labels: ['평균 연령 (세)', '1인 세대 비중 (%)'],
+              datasets: [
+                { label: '여주시 전체', data: [50.6, 45.34], backgroundColor: '#94A3B8', borderRadius: 8, barPercentage: 0.55 },
+                { label: '가남읍 (대상지)', data: [51.5, 50.08], backgroundColor: '#2563EB', borderRadius: 8, barPercentage: 0.55 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+              scales: {
+                y: { beginAtZero: true, max: 65, grid: { color: '#F1F5F9' } },
+                x: { grid: { display: false } }
+              }
+            }
+          });
+        }
+
+        // 2) 가남읍 3개년 개·폐업 복합 차트
+        const ctx2 = document.getElementById('chartBizTrend');
+        if (ctx2) {
+          chartBizTrend = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+              labels: ['2021년', '2022년', '2023년'],
+              datasets: [
+                { type: 'bar', label: '개업 (건)', data: [85, 90, 94], backgroundColor: '#2563EB', borderRadius: 6, barPercentage: 0.5 },
+                { type: 'bar', label: '폐업 (건)', data: [62, 71, 83], backgroundColor: '#F43F5E', borderRadius: 6, barPercentage: 0.5 },
+                { type: 'line', label: '순증 (건)', data: [23, 19, 11], borderColor: '#0D9488', backgroundColor: '#0D9488', borderWidth: 2.5, tension: 0.3, pointRadius: 4, yAxisID: 'y1' }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+              scales: {
+                y: { beginAtZero: true, max: 110, title: { display: true, text: '개·폐업(건)', font: { size: 10 } }, grid: { color: '#F1F5F9' } },
+                y1: { beginAtZero: true, max: 35, position: 'right', title: { display: true, text: '순증(건)', font: { size: 10 } }, grid: { drawOnChartArea: false } },
+                x: { grid: { display: false } }
+              }
+            }
+          });
+        }
+
+        // 3) 권역별 업종 도넛 차트
+        const ctx3 = document.getElementById('chartMarketDonut');
+        if (ctx3) {
+          const initD = DONUT_DATASETS.yeoju;
+          chartMarketDonut = new Chart(ctx3, {
+            type: 'doughnut',
+            data: {
+              labels: initD.labels,
+              datasets: [{ data: initD.data, backgroundColor: initD.colors, borderWidth: 2, borderColor: '#FFFFFF' }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '60%',
+              plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } }
+            }
+          });
+        }
+
+        // 4) 광역 관광·레저 방문객 가로 막대 차트
+        const ctx4 = document.getElementById('chartTourism');
+        if (ctx4) {
+          chartTourism = new Chart(ctx4, {
+            type: 'bar',
+            data: {
+              labels: [
+                '여주 프리미엄 아울렛 (2024)',
+                '여주시 전체 관광객 (2025)',
+                '여주 골프장 20곳 (2023)',
+                '남한강 출렁다리 누적 (2025.12)',
+                '여주도자기축제 (2026)',
+                '이천 테르메덴 (2025, 비고 28만)',
+                '여주 파크골프 (2025)'
+              ],
+              datasets: [{
+                label: '방문객 (만 명)',
+                data: [1000, 600, 200, 200, 106.2, 42.3, 18.9],
+                backgroundColor: ['#2563EB', '#0F172A', '#0D9488', '#3B82F6', '#D97706', '#F59E0B', '#14B8A6'],
+                borderRadius: 6,
+                barThickness: 20
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.x.toLocaleString()}만 명` } }
+              },
+              scales: {
+                x: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: '단위: 만 명', font: { size: 10 } } },
+                y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+              }
+            }
+          });
+        }
+
+        // 5) 주변 토지·창고 평당가 시세 비교 차트
+        const ctx5 = document.getElementById('chartValuation');
+        if (ctx5) {
+          chartValuation = new Chart(ctx5, {
+            type: 'bar',
+            data: {
+              labels: [
+                '가남읍 전·답 실거래',
+                '가남읍 임야 실거래',
+                '가남읍 대지 실거래',
+                '본두리 공장·창고 호가',
+                '삼군리 전·답 실거래',
+                '신해리 농림지 호가',
+                '★ 대상지 8억 검토 (3안 ⓑ)',
+                '★ 대상지 10억 인하가 (불발)',
+                '가남 산단 클러스터 분양가',
+                '양귀리 창고 매매 호가'
+              ],
+              datasets: [{
+                label: '평당가 (만 원)',
+                data: [22, 39, 50, 68, 72, 80, 114, 143, 240, 344],
+                backgroundColor: [
+                  '#CBD5E1', '#CBD5E1', '#94A3B8', '#94A3B8', '#94A3B8', '#94A3B8',
+                  '#2563EB', '#1D4ED8', '#0D9488', '#64748B'
+                ],
+                borderRadius: 6,
+                barThickness: 18
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => ` 평당 약 ${ctx.parsed.x.toLocaleString()}만 원` } }
+              },
+              scales: {
+                x: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: '만 원 / 평 (3.3㎡)', font: { size: 10 } } },
+                y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+              }
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Chart init error:', err);
+      }
+    }
+
+    function updateDonutTab(key) {
+      const ds = DONUT_DATASETS[key];
+      if (!ds || !chartMarketDonut) return;
+      document.getElementById('donutSubtitle').textContent = ds.subtitle;
+      chartMarketDonut.data.labels = ds.labels;
+      chartMarketDonut.data.datasets[0].data = ds.data;
+      chartMarketDonut.data.datasets[0].backgroundColor = ds.colors;
+      chartMarketDonut.update();
+
+      document.querySelectorAll('.donut-tab').forEach(b => {
+        const active = b.dataset.donut === key;
+        b.className = active
+          ? 'donut-tab px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0F172A] text-white'
+          : 'donut-tab px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. LEAFLET INTERACTIVE MAP (OSM + ESRI STREET + ESRI SATELLITE)
+    // -----------------------------------------------------------------------
+    function initLeafletMap() {
+      try {
+        if (typeof L === 'undefined') return;
+        const mapEl = document.getElementById('leafletMap');
+        if (!mapEl) return;
+
+        leafletMap = L.map('leafletMap', { zoomControl: true }).setView(TARGET_COORDS, 12);
+
+        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors'
+        });
+        osmLayer.on('tileerror', () => {
+          osmErrorCount++;
+          if (osmErrorCount >= 4 && activeBasemapKey === 'osm') {
+            switchBasemap('esriStreet');
+          }
+        });
+
+        const esriStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: 'Tiles &copy; Esri'
+        });
+
+        const esriSatelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: 'Tiles &copy; Esri'
+        });
+
+        basemapLayers = {
+          osm: osmLayer,
+          esriStreet: esriStreetLayer,
+          esriSatellite: esriSatelliteLayer
+        };
+        switchBasemap('esriStreet');
+
+        // Isochrone Reference Circles (5km ≈ 10m, 12km ≈ 20m, 22km ≈ 30m)
+        circlesLayer = L.layerGroup().addTo(leafletMap);
+        [
+          { r: 5000, color: '#0D9488' },
+          { r: 12000, color: '#2563EB' },
+          { r: 22000, color: '#D97706' }
+        ].forEach(c => {
+          L.circle(TARGET_COORDS, {
+            radius: c.r,
+            color: c.color,
+            weight: 1.5,
+            dashArray: '6, 6',
+            fill: false,
+            interactive: false
+          }).addTo(circlesLayer);
+        });
+
+        // Target Site Pulse Marker
+        const targetIcon = L.divIcon({
+          className: '',
+          html: '<div class="target-pulse">★</div>',
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        });
+        L.marker(TARGET_COORDS, { icon: targetIcon, zIndexOffset: 1000 })
+          .bindTooltip('대상지: 가남읍 가남로 34 (699평)', { direction: 'top', offset: [0, -10] })
+          .addTo(leafletMap);
+
+        routeLayer = L.layerGroup().addTo(leafletMap);
+        markersLayer = L.layerGroup().addTo(leafletMap);
+
+        renderMapCatFilters();
+        renderMapAndTable();
+      } catch (err) {
+        console.error('Leaflet map init error:', err);
+      }
+    }
+
+    function switchBasemap(key) {
+      if (!leafletMap || !basemapLayers[key]) return;
+      Object.values(basemapLayers).forEach(layer => {
+        if (leafletMap.hasLayer(layer)) leafletMap.removeLayer(layer);
+      });
+      basemapLayers[key].addTo(leafletMap);
+      activeBasemapKey = key;
+
+      document.querySelectorAll('.basemap-btn').forEach(btn => {
+        const isActive = btn.dataset.basemap === key;
+        btn.className = isActive
+          ? 'basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white transition-colors'
+          : 'basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors';
+      });
+    }
+
+    function toggleCircles() {
+      if (!leafletMap || !circlesLayer) return;
+      const checked = document.getElementById('toggleRangeCircles').checked;
+      if (checked) {
+        if (!leafletMap.hasLayer(circlesLayer)) circlesLayer.addTo(leafletMap);
+      } else {
+        if (leafletMap.hasLayer(circlesLayer)) leafletMap.removeLayer(circlesLayer);
+      }
+    }
+
+    function resetMapView() {
+      if (!leafletMap) return;
+      if (routeLayer) routeLayer.clearLayers();
+      selectedPoiId = null;
+      leafletMap.setView(TARGET_COORDS, 12, { animate: true });
+      renderMapAndTable();
+    }
+
+    function renderMapCatFilters() {
+      const counts = { '전체': POI_DATA.length };
+      POI_DATA.forEach(p => { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+      const cats = ['전체', '주중 수요원', '주말 수요원', '골프', '개발 호재', '교통', '기타'];
+      const container = document.getElementById('mapCatFilters');
+      if (!container) return;
+      container.innerHTML = cats.map(c => {
+        const active = mapCatFilter === c;
+        const dot = c !== '전체' ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${CAT_COLORS[c].hex}"></span>` : '';
+        return `<button onclick="setMapCat('${c}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${active ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${dot}<span>${c} (${counts[c] || 0})</span></button>`;
+      }).join('');
+    }
+
+    function setMapCat(cat) {
+      mapCatFilter = cat;
+      renderMapCatFilters();
+      renderMapAndTable();
+    }
+
+    function setMapRegion(region) {
+      mapRegionFilter = region;
+      document.querySelectorAll('.map-region-btn').forEach(b => {
+        const active = b.dataset.region === region;
+        b.className = active
+          ? 'map-region-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white'
+          : 'map-region-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+      renderMapAndTable();
+    }
+
+    function setMapTime(time) {
+      mapTimeFilter = time;
+      document.querySelectorAll('.map-time-btn').forEach(b => {
+        const active = b.dataset.time === time;
+        b.className = active
+          ? 'map-time-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white'
+          : 'map-time-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+      renderMapAndTable();
+    }
+
+    function getFilteredPois() {
+      const q = (document.getElementById('mapSearchInput')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('mapSortSelect')?.value || 'time';
+
+      const list = POI_DATA.filter(p => {
+        if (mapCatFilter !== '전체' && p.cat !== mapCatFilter) return false;
+        if (mapRegionFilter !== '전체' && p.region !== mapRegionFilter) return false;
+        if (mapTimeFilter === '10' && p.time > 10) return false;
+        if (mapTimeFilter === '20' && p.time > 20) return false;
+        if (mapTimeFilter === '30' && p.time > 30) return false;
+        if (mapTimeFilter === 'OVER30' && p.time <= 30) return false;
+        if (q && !(p.name.toLowerCase().includes(q) || p.addr.toLowerCase().includes(q) || p.note.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === 'dist') return a.dist - b.dist || a.time - b.time;
+        if (sortBy === 'id') return a.id - b.id;
+        return a.time - b.time || a.dist - b.dist;
+      });
+      return list;
+    }
+
+    function renderMapAndTable() {
+      const list = getFilteredPois();
+
+      // Update Leaflet Markers
+      if (markersLayer) {
+        markersLayer.clearLayers();
+        list.forEach(p => {
+          const isSelected = p.id === selectedPoiId;
+          const color = CAT_COLORS[p.cat]?.hex || '#2563EB';
+          const marker = L.circleMarker([p.lat, p.lng], {
+            radius: isSelected ? 10 : 7,
+            fillColor: color,
+            color: isSelected ? '#0F172A' : '#FFFFFF',
+            weight: isSelected ? 3 : 2,
+            opacity: 1,
+            fillOpacity: 0.95
+          });
+          marker.bindTooltip(`${p.name} (${p.dist.toFixed(1)}km · ${p.time}분)`, { direction: 'top', offset: [0, -6] });
+          marker.on('click', () => selectPoi(p.id, false));
+          marker.addTo(markersLayer);
+        });
+      }
+
+      // Counts
+      const countEl = document.getElementById('mapListCount');
+      const tableCountEl = document.getElementById('mapTableCount');
+      if (countEl) countEl.textContent = `표시 중: ${list.length}개소`;
+      if (tableCountEl) tableCountEl.textContent = `${list.length}개소`;
+
+      // Quick List
+      const quickList = document.getElementById('mapQuickList');
+      if (quickList) {
+        if (!list.length) {
+          quickList.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">조건에 맞는 배후지가 없습니다.</div>`;
+        } else {
+          quickList.innerHTML = list.map(p => {
+            const active = p.id === selectedPoiId;
+            const dot = CAT_COLORS[p.cat]?.hex || '#2563EB';
+            return `
+              <button onclick="selectPoi(${p.id}, true)" class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${active ? 'bg-blue-50/90' : 'hover:bg-slate-50'}">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${dot}"></span>
+                    <span class="text-xs font-semibold text-slate-900 truncate">${p.name}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-400 truncate mt-0.5">${p.region} · ${p.cat}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-bold text-[#2563EB]">${p.time}분</div>
+                  <div class="text-[10px] text-slate-500">${p.dist.toFixed(1)}km</div>
+                </div>
+              </button>`;
+          }).join('');
+        }
+      }
+
+      // Full Table
+      const tbody = document.getElementById('mapTableBody');
+      if (tbody) {
+        if (!list.length) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">조건에 맞는 배후지가 없습니다.</td></tr>`;
+        } else {
+          tbody.innerHTML = list.map(p => {
+            const active = p.id === selectedPoiId;
+            return `
+              <tr onclick="selectPoi(${p.id}, true); document.getElementById('leafletMap').scrollIntoView({behavior:'smooth', block:'center'});" class="cursor-pointer transition-colors ${active ? 'bg-blue-50/80' : 'hover:bg-slate-50'}">
+                <td class="py-2.5 px-3 text-center font-medium text-slate-400">${p.id}</td>
+                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${CAT_COLORS[p.cat].badge}">${p.cat}</span></td>
+                <td class="py-2.5 px-3 text-slate-600">${p.region}</td>
+                <td class="py-2.5 px-3 font-semibold text-slate-900">${p.name}</td>
+                <td class="py-2.5 px-3 text-slate-500 hidden md:table-cell">${p.addr}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-slate-700">${p.dist.toFixed(1)}km</td>
+                <td class="py-2.5 px-3 text-right font-bold text-[#0D9488]">${p.time}분</td>
+                <td class="py-2.5 px-3 text-slate-500">${p.note}</td>
+              </tr>`;
+          }).join('');
+        }
+      }
+    }
+
+    function selectPoi(id, shouldFly = true) {
+      const poi = POI_DATA.find(p => p.id === id);
+      if (!poi) return;
+      selectedPoiId = id;
+
+      // Update detail card
+      const card = document.getElementById('selectedPoiCard');
+      if (card) {
+        card.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${CAT_COLORS[poi.cat].badge}">${poi.cat}</span>
+              <span class="text-[11px] font-medium text-slate-400">#${poi.id} · ${poi.region}</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900 leading-snug">${poi.name}</h4>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100">
+                <div class="text-[10px] text-blue-600 font-semibold">도로 거리 (OSRM)</div>
+                <div class="text-base font-bold text-slate-900">${poi.dist.toFixed(1)} km</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-100">
+                <div class="text-[10px] text-teal-700 font-semibold">차량 소요 시간</div>
+                <div class="text-base font-bold text-[#0D9488]">약 ${poi.time}분</div>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-600 space-y-1 pt-1 border-t border-slate-100">
+              <div><strong class="text-slate-700">주소:</strong> ${poi.addr}</div>
+              <div><strong class="text-slate-700">비고:</strong> ${poi.note}</div>
+            </div>
+          </div>`;
+      }
+
+      // Draw line & badge on Leaflet Map
+      if (leafletMap && routeLayer) {
+        routeLayer.clearLayers();
+        const line = L.polyline([TARGET_COORDS, [poi.lat, poi.lng]], {
+          color: '#2563EB',
+          weight: 3,
+          dashArray: '6, 6',
+          opacity: 0.9
+        }).addTo(routeLayer);
+
+        const midLat = (TARGET_COORDS[0] + poi.lat) / 2;
+        const midLng = (TARGET_COORDS[1] + poi.lng) / 2;
+        L.marker([midLat, midLng], {
+          interactive: false,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="route-badge-label">🚗 ${poi.dist.toFixed(1)}km · 약 ${poi.time}분</div>`,
+            iconSize: [120, 24],
+            iconAnchor: [60, 12]
+          })
+        }).addTo(routeLayer);
+
+        if (shouldFly) {
+          leafletMap.fitBounds(line.getBounds().pad(0.35), { maxZoom: 14, animate: true });
+        }
+      }
+
+      renderMapAndTable();
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. TIMELINE, SIMULATOR & DUE DILIGENCE CHECKLIST
+    // -----------------------------------------------------------------------
+    function filterTimeline(phase) {
+      document.querySelectorAll('.tl-btn').forEach(b => {
+        const active = b.dataset.tl === phase;
+        b.className = active
+          ? 'tl-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0F172A] text-white'
+          : 'tl-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+
+      const list = phase === 'ALL' ? TIMELINE_DATA : TIMELINE_DATA.filter(t => t.phase === phase);
+      const grid = document.getElementById('timelineGrid');
+      if (!grid) return;
+
+      const phaseBadge = {
+        '단기': 'bg-blue-50 text-[#2563EB] border-blue-200',
+        '중기': 'bg-teal-50 text-[#0D9488] border-teal-200',
+        '장기': 'bg-purple-50 text-purple-700 border-purple-200',
+        '미정': 'bg-amber-50 text-amber-800 border-amber-200'
+      };
+
+      grid.innerHTML = list.map(item => `
+        <div class="rounded-xl p-4 border border-slate-200 bg-slate-50/60 hover:bg-white hover:shadow-sm transition-all space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${phaseBadge[item.phase]}">${item.phase} · ${item.year}</span>
+            <span class="text-[11px] font-semibold text-slate-400">${item.cat}</span>
+          </div>
+          <h4 class="text-sm font-bold text-slate-900">${item.title}</h4>
+          <p class="text-slate-700 leading-relaxed">${item.detail}</p>
+          <p class="text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/70">※ ${item.note}</p>
+        </div>
+      `).join('');
+    }
+
+    function setSalePrice(val) {
+      const slider = document.getElementById('simSalePrice');
+      if (slider) {
+        slider.value = val;
+        updateSimulator();
+      }
+    }
+
+    function updateSimulator() {
+      const saleEok = parseFloat(document.getElementById('simSalePrice')?.value || 8);
+      const pyeongPrice = Math.round((saleEok * 10000) / SITE_AREA_PYEONG);
+      const ratio = ((pyeongPrice / 240) * 100).toFixed(1);
+
+      document.getElementById('simSalePriceLabel').textContent = `${saleEok.toFixed(1)}억 원`;
+      document.getElementById('simSalePyeong').textContent = `${pyeongPrice.toLocaleString()}만 원`;
+      document.getElementById('simSaleRatio').textContent = `${ratio}%`;
+
+      let posMsg = '';
+      if (saleEok <= 8) {
+        posMsg = '3안 ⓑ 검토가 수준(평당 114만 이하): 가남 산단 분양가(240만)의 절반 미만으로 실수요 매수자 가격 경쟁력 확보 구간입니다.';
+      } else if (saleEok < 10) {
+        posMsg = '중간 협상 구간(8.5~9.5억): 기존 10억 매각 불발 이력을 감안해 건물 보수비 지원 또는 조건부 협상 전략이 필요합니다.';
+      } else {
+        posMsg = '기존 인하가 이상(10억+, 평당 143만+): 과거 10억 매각 불발 구간으로, 가남 산단 준공(2027.12) 가시화 전까지 단기 매각 난이도가 높습니다.';
+      }
+      document.getElementById('simSalePos').textContent = posMsg;
+
+      const assetBaseEok = parseFloat(document.querySelector('input[name="assetBase"]:checked')?.value || 8);
+      const area = parseFloat(document.getElementById('simRentArea')?.value || 250);
+      const rate = parseFloat(document.getElementById('simRentRate')?.value || 2.0);
+      const occ = parseFloat(document.getElementById('simRentOcc')?.value || 85);
+
+      document.getElementById('simRentAreaLabel').textContent = `${area}평`;
+      document.getElementById('simRentRateLabel').textContent = `${rate.toFixed(1)}만 원`;
+      document.getElementById('simRentOccLabel').textContent = `${occ}%`;
+
+      const monthlyMan = Math.round(area * rate * (occ / 100));
+      const annualMan = monthlyMan * 12;
+      const yieldPct = ((annualMan / (assetBaseEok * 10000)) * 100).toFixed(2);
+
+      document.getElementById('simMonthlyRev').textContent = `${monthlyMan.toLocaleString()}만`;
+      document.getElementById('simAnnualRev').textContent = `${annualMan.toLocaleString()}만`;
+      document.getElementById('simYield').textContent = `${yieldPct}%`;
+    }
+
+    function loadDdTasks() {
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem('yeoju_dd_tasks_v2') || '{}');
+      } catch (e) { saved = {}; }
+
+      const container = document.getElementById('ddChecklist');
+      if (!container) return;
+
+      const pBadge = {
+        '긴급': 'bg-rose-100 text-rose-700',
+        '높음': 'bg-amber-100 text-amber-800',
+        '중간': 'bg-blue-100 text-blue-700',
+        '일반': 'bg-slate-100 text-slate-600'
+      };
+
+      let doneCount = 0;
+      container.innerHTML = DD_TASKS.map(task => {
+        const checked = !!saved[task.id];
+        if (checked) doneCount++;
+        return `
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${checked ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-white border-slate-200 hover:border-blue-300'}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleDdTask('${task.id}')" class="mt-0.5 rounded accent-[#2563EB] w-4 h-4 shrink-0" />
+            <div class="flex-1 min-w-0 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${pBadge[task.priority]}">${task.priority}</span>
+                <span class="font-bold text-slate-900 ${checked ? 'line-through text-slate-500' : ''}">${task.title}</span>
+              </div>
+              <p class="text-slate-500 mt-1">${task.detail}</p>
+            </div>
+          </label>`;
+      }).join('');
+
+      const pct = Math.round((doneCount / DD_TASKS.length) * 100);
+      const textEl = document.getElementById('ddProgressText');
+      const barEl = document.getElementById('ddProgressBar');
+      if (textEl) textEl.textContent = `${doneCount} / ${DD_TASKS.length} 완료 (${pct}%)`;
+      if (barEl) barEl.style.width = `${pct}%`;
+    }
+
+    function toggleDdTask(id) {
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem('yeoju_dd_tasks_v2') || '{}');
+        saved[id] = !saved[id];
+        localStorage.setItem('yeoju_dd_tasks_v2', JSON.stringify(saved));
+      } catch (e) {}
+      loadDdTasks();
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. EXCEL ARCHIVE TABLE RENDERING (71 ROWS)
+    // -----------------------------------------------------------------------
+    function setArchiveStatus(status) {
+      archiveStatusFilter = status;
+      document.querySelectorAll('.astatus-btn').forEach(b => {
+        const active = b.dataset.astatus === status;
+        b.className = active
+          ? 'astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0F172A] text-white'
+          : 'astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+      renderArchiveTable();
+    }
+
+    function renderArchiveTable(highlightId = null) {
+      const secVal = document.getElementById('archiveSectionFilter')?.value || 'ALL';
+      const q = (document.getElementById('archiveSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = EXCEL_ARCHIVE.filter(r => {
+        if (secVal !== 'ALL' && r.sec !== secVal) return false;
+        if (archiveStatusFilter !== 'ALL' && r.status !== archiveStatusFilter) return false;
+        if (q && !(r.sec.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q) || r.item.toLowerCase().includes(q) || r.content.toLowerCase().includes(q) || r.src.toLowerCase().includes(q) || r.note.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const badge = document.getElementById('archiveCountBadge');
+      if (badge) badge.textContent = `${EXCEL_ARCHIVE.length}건 중 ${filtered.length}건 표시`;
+
+      const tbody = document.getElementById('archiveTableBody');
+      if (!tbody) return;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">검색 조건에 맞는 원본 지표가 없습니다.</td></tr>`;
+        return;
+      }
+
+      const stBadge = {
+        '정상': 'bg-teal-50 text-[#0D9488] border border-teal-200',
+        '확인 필요': 'bg-amber-50 text-amber-800 border border-amber-200',
+        '확인 불가': 'bg-rose-50 text-rose-700 border border-rose-200'
+      };
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr id="archive-row-${r.id}" class="hover:bg-slate-50 transition-colors ${highlightId === r.id ? 'highlight-row' : ''}">
+          <td class="py-2.5 px-3 text-center text-slate-400 font-medium">${r.id}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-700">${r.sec}</td>
+          <td class="py-2.5 px-3 text-slate-600">${r.cat}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-900">${r.item}</td>
+          <td class="py-2.5 px-3 text-slate-700 leading-relaxed">${r.content}</td>
+          <td class="py-2.5 px-3 text-slate-500">${r.src}</td>
+          <td class="py-2.5 px-3 text-slate-500 leading-relaxed">${r.note}</td>
+          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${stBadge[r.status] || stBadge['정상']}">${r.status}</span></td>
+        </tr>
+      `).join('');
+
+      if (highlightId) {
+        setTimeout(() => {
+          const el = document.getElementById(`archive-row-${highlightId}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 120);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. GLOBAL SEARCH BAR (71 Indicators + 44 POIs + 18 Glossary) & KOREAN NLU
+    // -----------------------------------------------------------------------
+    const POI_ALIASES = {
+      1: ['하이닉스', 'sk하이닉스', 'sk', '이천캠퍼스', '하이닉스이천'],
+      2: ['kcc', 'kcc글라스', '글라스'],
+      3: ['에이스', '에이스침대'],
+      4: ['무신사', '무신사물류', '무신사로지스틱스', '여주3물류센터'],
+      5: ['벽산'],
+      6: ['비씨월드', '비씨월드제약', 'bc월드'],
+      7: ['태평리', '중심상권', '행정복지센터', '읍사무소', '가남시내'],
+      8: ['여주아울렛', '프리미엄아울렛', '아울렛', '신세계아울렛', '신세계', '여주프리미엄'],
+      9: ['은아', '은아목장', '목장'],
+      10: ['곤충', '곤충박물관', '여주곤충'],
+      11: ['주주팜', '주주'],
+      12: ['테르메덴', '온천', '스파'],
+      13: ['시몬스', '시몬스테라스'],
+      14: ['루덴시아'],
+      15: ['출렁다리', '신륵사', '남한강'],
+      16: ['세종대왕릉', '영릉', '세종대왕'],
+      17: ['자유', '자유cc'],
+      18: ['트리니티', '트리니티클럽'],
+      19: ['아리지', '아리지cc'],
+      20: ['솔모로', '솔모로cc'],
+      21: ['금강', '금강cc'],
+      22: ['남여주gc', '남여주골프'],
+      23: ['동여주', '동여주cc', '체력단련장'],
+      24: ['해슬리', '나인브릿지', '해슬리나인브릿지'],
+      25: ['빅토리아', '빅토리아gc'],
+      26: ['더시에나', '벨루토', '세라지오'],
+      27: ['360도', '360도cc'],
+      28: ['오학', '파크골프', '오학파크골프'],
+      29: ['도자세상', '도자기', '여주도자'],
+      30: ['롯데아울렛', '이천아울렛', '롯데프리미엄', '아울렛'],
+      31: ['일반산단', '신해리', '산단클러스터', '가남산단', '가남일반산단'],
+      32: ['역세권', '가남역세권'],
+      33: ['태평지구'],
+      34: ['양귀리', '물류센터', '마스턴', '초대형물류'],
+      35: ['하수처리장', '하수처리', '가남하수'],
+      36: ['용인반도체', '원삼면', '용인클러스터', '반도체클러스터'],
+      37: ['남여주', '남여주ic', '남여주tg', '남여주톨게이트', '남여주요금소'],
+      38: ['여주ic', '여주tg', '여주톨게이트'],
+      39: ['이천ic', '이천tg', '이천톨게이트'],
+      40: ['감곡', '감곡ic', '감곡tg', '음성'],
+      41: ['서여주', '서여주ic', '서여주tg'],
+      42: ['가남역', '중부내륙선', 'ktx', '판교'],
+      43: ['여주역', '경강선'],
+      44: ['부발역', '부발']
+    };
+
+    const KO_JOSA_LIST = [
+      '까지는', '에서는', '으로는', '까지는', '이랑', '하고', '한테', '까지', '에서', '으로',
+      '은', '는', '이', '가', '을', '를', '도', '의', '에', '로', '와', '과', '랑',
+      '야', '아', '요', '죠', '지', '냐', '니', '까'
+    ];
+
+    const KO_STOPWORDS = new Set([
+      '얼마나', '얼마', '몇분', '몇', '분', '몇키로', '몇km', '걸려', '걸림', '걸리나', '걸리나요',
+      '멀어', '가까워', '어디', '어디야', '뭐', '뭐야', '뭐가', '무엇', '알려줘', '알려', '보여줘',
+      '찾아줘', '정리해줘', '정리', '궁금', '있어', '있나', '있냐', '어때', '해줘', '좀', '대충', '다'
+    ]);
+
+    function stripJosa(word) {
+      let w = word;
+      for (let i = 0; i < 2; i++) {
+        for (const j of KO_JOSA_LIST) {
+          if (w.length > j.length + 1 && w.endsWith(j)) {
+            w = w.slice(0, -j.length);
+            break;
+          }
+        }
+      }
+      return w;
+    }
+
+    function normalizeKo(str) {
+      const clean = (str || '').toLowerCase().replace(/[?!~.,·()\[\]\/ㅋㅎ]/g, ' ').replace(/\s+/g, ' ').trim();
+      const noSpace = clean.replace(/\s+/g, '');
+      const rawTokens = clean.split(' ').filter(Boolean);
+      const stems = rawTokens.map(stripJosa).filter(t => t.length >= 1 && !KO_STOPWORDS.has(t));
+      return { raw: str, clean, noSpace, tokens: rawTokens, stems };
+    }
+
+    function diceSimilarity(a, b) {
+      const s1 = a.replace(/\s+/g, '');
+      const s2 = b.replace(/\s+/g, '');
+      if (s1.length < 2 || s2.length < 2) return 0;
+      const bg1 = new Map();
+      for (let i = 0; i < s1.length - 1; i++) {
+        const g = s1.slice(i, i + 2);
+        bg1.set(g, (bg1.get(g) || 0) + 1);
+      }
+      let inter = 0;
+      for (let i = 0; i < s2.length - 1; i++) {
+        const g = s2.slice(i, i + 2);
+        if (bg1.get(g) > 0) {
+          inter++;
+          bg1.set(g, bg1.get(g) - 1);
+        }
+      }
+      return (2 * inter) / (s1.length - 1 + s2.length - 1);
+    }
+
+    function scorePoiMatch(poi, nlu) {
+      const pNameNoSpace = poi.name.toLowerCase().replace(/[·()\s-]/g, '');
+      const aliases = POI_ALIASES[poi.id] || [];
+      let score = 0;
+
+      // Exact or substring match on noSpace
+      if (nlu.noSpace.includes(pNameNoSpace) && pNameNoSpace.length >= 2) score += 100;
+      if (pNameNoSpace.includes(nlu.noSpace) && nlu.noSpace.length >= 2) score += 80;
+
+      // Alias matching
+      for (const al of aliases) {
+        const alNorm = al.toLowerCase().replace(/\s+/g, '');
+        if (nlu.noSpace.includes(alNorm)) {
+          score += 75 + Math.min(alNorm.length * 3, 25);
+        } else if (alNorm.includes(nlu.noSpace) && nlu.noSpace.length >= 2) {
+          score += 55;
+        }
+      }
+
+      // Stem token matching
+      for (const st of nlu.stems) {
+        if (st.length < 2) continue;
+        if (pNameNoSpace.includes(st)) score += 30;
+        if (aliases.some(a => a.includes(st))) score += 28;
+        if (poi.addr.toLowerCase().includes(st) || poi.note.toLowerCase().includes(st)) score += 8;
+      }
+
+      // Bigram Dice similarity bonus
+      const dice = diceSimilarity(nlu.stems.join(''), pNameNoSpace);
+      if (dice >= 0.4) score += Math.round(dice * 45);
+
+      return score;
+    }
+
+    function handleGlobalSearch() {
+      const input = document.getElementById('globalSearchInput');
+      const dropdown = document.getElementById('globalSearchDropdown');
+      const clearBtn = document.getElementById('globalSearchClear');
+      const rawQ = input.value.trim();
+
+      if (!rawQ) {
+        dropdown.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+      clearBtn.classList.remove('hidden');
+
+      const nlu = normalizeKo(rawQ);
+      const q = nlu.clean;
+
+      const pois = POI_DATA
+        .map(p => ({ p, score: scorePoiMatch(p, nlu) }))
+        .filter(x => x.score >= 25)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5)
+        .map(x => x.p);
+
+      const inds = EXCEL_ARCHIVE.filter(r => {
+        const txt = (r.item + ' ' + r.content + ' ' + r.note + ' ' + r.sec).toLowerCase();
+        return txt.includes(q) || nlu.stems.some(st => st.length >= 2 && txt.includes(st));
+      }).slice(0, 5);
+
+      const gloss = GLOSSARY_DATA.filter(g => {
+        const txt = (g.term + ' ' + g.desc).toLowerCase();
+        return txt.includes(q) || nlu.stems.some(st => st.length >= 2 && txt.includes(st));
+      }).slice(0, 4);
+
+      if (pois.length === 0 && inds.length === 0 && gloss.length === 0) {
+        dropdown.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">'${input.value}'에 대한 검색 결과가 없습니다.</div>`;
+        dropdown.classList.remove('hidden');
+        return;
+      }
+
+      let html = '';
+      if (pois.length) {
+        html += `<div class="p-2"><div class="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">주변 배후지 · 지도 (${pois.length})</div>` +
+          pois.map(p => `<button onclick="jumpToPoi(${p.id})" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-blue-50 flex justify-between items-center text-xs"><span class="font-semibold text-slate-800 truncate">${p.name}</span><span class="text-[11px] font-bold text-[#2563EB] shrink-0 ml-2">${p.dist}km · ${p.time}분</span></button>`).join('') + `</div>`;
+      }
+      if (inds.length) {
+        html += `<div class="p-2"><div class="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">원본 지표 아카이브 (${inds.length})</div>` +
+          inds.map(r => `<button onclick="jumpToArchive(${r.id})" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-blue-50 text-xs"><div class="font-semibold text-slate-800">${r.item} <span class="text-[10px] text-slate-400">(${r.sec})</span></div><div class="text-[11px] text-slate-500 truncate">${r.content}</div></button>`).join('') + `</div>`;
+      }
+      if (gloss.length) {
+        html += `<div class="p-2"><div class="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">용어 도우미 (${gloss.length})</div>` +
+          gloss.map(g => `<button onclick="jumpToGlossary('${g.term}')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-blue-50 text-xs"><div class="font-semibold text-[#0D9488]">📘 ${g.term}</div><div class="text-[11px] text-slate-500 truncate">${g.desc}</div></button>`).join('') + `</div>`;
+      }
+
+      dropdown.innerHTML = html;
+      dropdown.classList.remove('hidden');
+    }
+
+    function clearGlobalSearch() {
+      document.getElementById('globalSearchInput').value = '';
+      document.getElementById('globalSearchDropdown').classList.add('hidden');
+      document.getElementById('globalSearchClear').classList.add('hidden');
+    }
+
+    function jumpToPoi(id) {
+      clearGlobalSearch();
+      switchTab('map');
+      setTimeout(() => selectPoi(id, true), 150);
+    }
+
+    function jumpToArchive(id) {
+      clearGlobalSearch();
+      document.getElementById('archiveSectionFilter').value = 'ALL';
+      document.getElementById('archiveSearchInput').value = '';
+      archiveStatusFilter = 'ALL';
+      switchTab('archive');
+      renderArchiveTable(id);
+    }
+
+    function jumpToGlossary(term) {
+      clearGlobalSearch();
+      toggleHelperWidget(true);
+      switchHelperTab('glossary');
+      document.getElementById('glossarySearchInput').value = term;
+      renderGlossary();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#globalSearchInput') && !e.target.closest('#globalSearchDropdown')) {
+        document.getElementById('globalSearchDropdown').classList.add('hidden');
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 13. FLOATING CHATBOT & GLOSSARY HELPER
+    // -----------------------------------------------------------------------
+    function toggleHelperWidget(forceOpen = null) {
+      const drawer = document.getElementById('helperDrawer');
+      const isHidden = drawer.classList.contains('hidden');
+      const shouldOpen = forceOpen !== null ? forceOpen : isHidden;
+      drawer.classList.toggle('hidden', !shouldOpen);
+    }
+
+    function switchHelperTab(tab) {
+      const isChat = tab === 'chat';
+      document.getElementById('helperPaneChat').classList.toggle('hidden', !isChat);
+      document.getElementById('helperPaneGlossary').classList.toggle('hidden', isChat);
+      document.getElementById('helperTabChat').className = isChat ? 'py-2.5 text-[#2563EB] border-b-2 border-[#2563EB] bg-white' : 'py-2.5 text-slate-500 hover:text-slate-800';
+      document.getElementById('helperTabGlossary').className = !isChat ? 'py-2.5 text-[#2563EB] border-b-2 border-[#2563EB] bg-white' : 'py-2.5 text-slate-500 hover:text-slate-800';
+    }
+
+    function submitChatInput() {
+      const input = document.getElementById('chatInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      askChatbot(q);
+    }
+
+    function askChatbot(query) {
+      const box = document.getElementById('chatMessages');
+      box.innerHTML += `<div class="flex justify-end"><div class="bg-[#2563EB] text-white rounded-2xl rounded-tr-sm px-3 py-2 max-w-[85%] shadow-sm">${query}</div></div>`;
+
+      const nlu = normalizeKo(query);
+      const q = nlu.clean;
+      const ns = nlu.noSpace;
+      let replyHtml = '';
+      let actions = [];
+
+      // ---------------------------------------------------------------------
+      // STEP 1: 즉석 계산기 (699평 기준 평당가 ↔ 총액 / 임대수익 계산)
+      // ---------------------------------------------------------------------
+      const hasCalcWord = /(평당|억|만원|월세|임대료|임대|수익)/.test(ns);
+      const numMatch = q.match(/(\d+(?:\.\d+)?)\s*(억|만|원)?/);
+      if (hasCalcWord && numMatch && !/(500m|3호선|2027|2035|2025|2026|10분|20분|30분)/.test(ns)) {
+        const val = parseFloat(numMatch[1]);
+        const unit = numMatch[2] || '';
+        if (/(월세|임대|임대료|수익)/.test(ns) && val <= 20) {
+          // 평당 월 임대료 계산 (699평 기준)
+          const monthly = Math.round(699 * val);
+          const annual = monthly * 12;
+          replyHtml = `<strong>🧮 699평 기준 임대 수익 즉석 계산</strong><br/>
+            • 평당 월 <strong>${val}만 원</strong> × 699평 = <strong>월 ${monthly.toLocaleString()}만 원</strong> (연 ${(annual / 10000).toFixed(2)}억 원)<br/>
+            <span class="text-slate-500">※ 참고: 가남읍 창고 시세 평당 2.8~3.2만 원 / 2안(수장고) 가정 평당 2.0만 원</span>`;
+          actions.push({ label: '수익성 시뮬레이터 열기', fn: `switchTab('pipeline'); setTimeout(()=>document.getElementById('simulatorCard').scrollIntoView({behavior:'smooth'}),120);` });
+        } else if (unit === '억' || (ns.includes('억') && val < 100)) {
+          // 총액(억) → 평당가 계산
+          const perPyeong = ((val * 10000) / 699).toFixed(1);
+          replyHtml = `<strong>🧮 699평(2,311㎡) 기준 평당가 계산</strong><br/>
+            • 총 <strong>${val}억 원</strong> ÷ 699평 = <strong>평당 약 ${perPyeong}만 원</strong><br/>
+            <span class="text-slate-500">※ 비교: 2025 인하가 10억(평당 143만) · 3안 ⓑ 8억(평당 114만) · 가남산단 분양가 240만</span>`;
+          actions.push({ label: '시뮬레이터에서 비교', fn: `switchTab('pipeline'); setTimeout(()=>document.getElementById('simulatorCard').scrollIntoView({behavior:'smooth'}),120);` });
+        } else if (ns.includes('평당') && val >= 10) {
+          // 평당가(만원) → 총액 계산
+          const totalMan = Math.round(699 * val);
+          const totalEok = (totalMan / 10000).toFixed(2);
+          replyHtml = `<strong>🧮 699평(2,311㎡) 기준 총액 계산</strong><br/>
+            • 699평 × 평당 <strong>${val.toLocaleString()}만 원</strong> = <strong>총 ${totalEok}억 원 (${totalMan.toLocaleString()}만 원)</strong><br/>
+            <span class="text-slate-500">※ 비교: 3안 ⓑ 8억(평당 114만) · 기존 10억(평당 143만) · 산단 분양가 240만</span>`;
+          actions.push({ label: '시뮬레이터에서 조정', fn: `switchTab('pipeline'); setTimeout(()=>document.getElementById('simulatorCard').scrollIntoView({behavior:'smooth'}),120);` });
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // STEP 2: 조건 · 지역 · 카테고리 필터 질의 (10분 이내 골프장, 이천에 뭐 있어 등)
+      // ---------------------------------------------------------------------
+      if (!replyHtml) {
+        const timeLimitMatch = q.match(/(\d+)\s*분\s*(이내|안|이하|미만|거리)?/);
+        const distLimitMatch = q.match(/(\d+(?:\.\d+)?)\s*(km|키로)\s*(이내|안|이하|미만)?/);
+        const isNearest = /(가장가까운|제일가까운|최단|가까운)/.test(ns);
+        const isFarthest = /(가장먼|제일먼)/.test(ns);
+
+        let filterRegion = null;
+        if (ns.includes('이천')) filterRegion = '이천시';
+        else if (ns.includes('용인')) filterRegion = '용인시';
+        else if (ns.includes('음성') || ns.includes('충북')) filterRegion = '충북 음성군';
+
+        let filterCat = null;
+        let subFilter = null;
+        if (/(골프|cc|gc)/.test(ns)) filterCat = '골프';
+        else if (/(공장|산단기업|제조|물류)/.test(ns)) { filterCat = '주중 수요원'; subFilter = '공장·물류'; }
+        else if (/(ic|tg|톨게이트|요금소|고속도로)/.test(ns)) { filterCat = '교통'; subFilter = 'TG'; }
+        else if (/(기차역|전철|역$|역\s)/.test(q) && !ns.includes('가남역') && !ns.includes('여주역') && !ns.includes('부발역')) { filterCat = '교통'; subFilter = '역'; }
+        else if (/(관광|나들이|놀거리|갈만한|주말)/.test(ns)) filterCat = '주말 수요원';
+        else if (/(개발호재|호재리스트|개발사업)/.test(ns)) filterCat = '개발 호재';
+
+        // Trigger Step 2 only if a filter condition (time/dist/nearest/region/category) is clearly asked AND not a single specific POI
+        const bestPoiCheck = POI_DATA.map(p => ({ p, s: scorePoiMatch(p, nlu) })).sort((a, b) => b.s - a.s)[0];
+        const isSpecificPoi = bestPoiCheck && bestPoiCheck.s >= 90;
+
+        if (!isSpecificPoi && (timeLimitMatch || distLimitMatch || isNearest || isFarthest || filterRegion || filterCat)) {
+          let filtered = [...POI_DATA];
+          let titleParts = [];
+
+          if (filterRegion) { filtered = filtered.filter(p => p.region === filterRegion); titleParts.push(filterRegion); }
+          if (filterCat) { filtered = filtered.filter(p => p.cat === filterCat); titleParts.push(subFilter || filterCat); }
+          if (subFilter === 'TG') filtered = filtered.filter(p => p.name.includes('TG'));
+          if (subFilter === '역') filtered = filtered.filter(p => p.name.includes('역'));
+          if (timeLimitMatch) {
+            const limit = parseInt(timeLimitMatch[1], 10);
+            filtered = filtered.filter(p => p.time <= limit);
+            titleParts.push(`차량 ${limit}분 이내`);
+          }
+          if (distLimitMatch) {
+            const limit = parseFloat(distLimitMatch[1]);
+            filtered = filtered.filter(p => p.dist <= limit);
+            titleParts.push(`${limit}km 이내`);
+          }
+
+          if (isFarthest) {
+            filtered.sort((a, b) => b.time - a.time || b.dist - a.dist);
+            filtered = filtered.slice(0, 5);
+            titleParts.push('가장 먼 순');
+          } else {
+            filtered.sort((a, b) => a.time - b.time || a.dist - b.dist);
+            if (isNearest) filtered = filtered.slice(0, 5);
+          }
+
+          if (filtered.length > 0) {
+            const showList = filtered.slice(0, 8);
+            replyHtml = `<strong>📍 조건 검색 결과: ${titleParts.join(' · ')} (총 ${filtered.length}곳)</strong>
+              <div class="mt-2 space-y-1.5">` +
+              showList.map(p => `
+                <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-900 truncate">${p.name}</div>
+                    <div class="text-[10px] text-slate-500">${p.cat} · 도로 ${p.dist.toFixed(1)}km · <strong class="text-[#0D9488]">약 ${p.time}분</strong></div>
+                  </div>
+                  <button onclick="jumpToPoi(${p.id})" class="shrink-0 px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-[#2563EB] font-bold text-[10px]">지도</button>
+                </div>
+              `).join('') +
+              `</div>` +
+              (filtered.length > 8 ? `<div class="mt-1.5 text-[10px] text-slate-400">외 ${filtered.length - 8}곳은 지도 탭에서 확인하세요.</div>` : '');
+            actions.push({ label: '지도 탭에서 전체 보기', fn: `switchTab('map')` });
+          }
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // STEP 3: 특정 배후지 1:1 거리·시간 매칭 (점수제 + 별칭 + 바이그램)
+      // ---------------------------------------------------------------------
+      if (!replyHtml) {
+        const rankedPois = POI_DATA
+          .map(p => ({ p, score: scorePoiMatch(p, nlu) }))
+          .filter(x => x.score >= 50)
+          .sort((a, b) => b.score - a.score || a.p.time - b.p.time);
+
+        if (rankedPois.length > 0) {
+          const top = rankedPois[0].p;
+          replyHtml = `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${CAT_COLORS[top.cat].badge}">${top.cat}</span>
+                <span class="text-[10px] text-slate-400">${top.region}</span>
+              </div>
+              <div class="text-sm font-bold text-slate-900">${top.name}</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="p-2 rounded-lg bg-blue-50 border border-blue-100">
+                  <div class="text-[10px] text-blue-600 font-semibold">도로 거리</div>
+                  <div class="text-sm font-bold text-slate-900">${top.dist.toFixed(1)} km</div>
+                </div>
+                <div class="p-2 rounded-lg bg-teal-50 border border-teal-100">
+                  <div class="text-[10px] text-teal-700 font-semibold">차량 소요</div>
+                  <div class="text-sm font-bold text-[#0D9488]">약 ${top.time}분</div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-600 space-y-0.5">
+                <div><strong>주소:</strong> ${top.addr}</div>
+                <div><strong>규모·비고:</strong> ${top.note}</div>
+              </div>
+            </div>`;
+          actions.push({ label: `지도에서 '${top.name}' 위치 보기`, fn: `jumpToPoi(${top.id})` });
+
+          if (rankedPois.length > 1 && rankedPois[1].score >= 55) {
+            const rel = rankedPois.slice(1, 3).map(x => x.p);
+            replyHtml += `<div class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500"><strong>연관 배후지:</strong> ` +
+              rel.map(r => `<button onclick="jumpToPoi(${r.id})" class="underline text-[#2563EB] mr-2">${r.name}(${r.dist}km·${r.time}분)</button>`).join('') + `</div>`;
+          }
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // STEP 4: 주제별 핵심 브리핑 (엑셀 11개 섹션 전체 커버)
+      // ---------------------------------------------------------------------
+      if (!replyHtml) {
+        if (/(확인불가|미확인|빠진|누락|확인필요|리스크|체크리스트)/.test(ns)) {
+          const list = EXCEL_ARCHIVE.filter(r => r.status === '확인 불가');
+          replyHtml = `<strong>⚠️ 엑셀 내 '확인 불가' 핵심 항목 (${list.length}건)</strong>
+            <ul class="mt-1.5 space-y-1">` +
+            list.map(r => `<li>• <strong>${r.item}:</strong> ${r.note} <span class="text-slate-400">(${r.src})</span></li>`).join('') +
+            `</ul><div class="mt-1.5 text-[11px] text-amber-700">※ 수치 상충 주의: 테르메덴(42.3만 vs 비고 28만), 음식점(1차 vs 유닛바로)</div>`;
+          actions.push({ label: '원본 아카이브에서 보기', fn: `switchTab('archive'); setArchiveStatus('확인 불가');` }, { label: '실사 체크리스트', fn: `switchTab('compliance')` });
+        } else if (/(500m|카페|커피|베이커리)/.test(ns)) {
+          replyHtml = `<strong>☕ 대상지 반경 500m 상권 & 카페 현황</strong><br/>
+            • 반경 500m 총 <strong>52곳</strong> (한식 14 · <strong>카페 4</strong> · 기타음식 3 · 편의점 2 · 기타 29)<br/>
+            • <strong>등록 카페 4곳:</strong> 카페오름, 수이커피, 카페도토리, 좋은아침페스츄리 여주가남점<br/>
+            <span class="text-slate-500">※ 대형 카페·4~8인 룸 식당 유무는 현장 실사 필요</span>`;
+          actions.push({ label: '인구·상권 탭 보기', fn: `switchTab('market')` });
+        } else if (/(정화조|하수|배출시설|자연보전|규제|인허가|건폐율|용적률)/.test(ns)) {
+          replyHtml = `<strong>🛡️ 대상지 건축 밀도 & 3대 법령 규제</strong><br/>
+            • <strong>건폐율·용적률:</strong> 기본 40%/100% → 성장관리계획 완화 <strong>50% / 125%</strong> (최대 건축 349.5평 / 연면적 873.8평)<br/>
+            • <strong>배출시설설치제한지역:</strong> 카페·음식점 전환 시 <strong>정화조 30인용 제약</strong> & 가남하수처리장 증설(2025~2029) 삼군리 포함 여부 필수 확인<br/>
+            • <strong>자연보전권역 · 가축사육제한구역</strong> 해당`;
+          actions.push({ label: '인허가·정책 탭 보기', fn: `switchTab('compliance')` });
+        } else if (/(인구|고령|1인가구|1인세대|연령)/.test(ns)) {
+          replyHtml = `<strong>👥 여주시 vs 가남읍 인구·세대 핵심</strong><br/>
+            • <strong>여주시:</strong> 113,147명(-0.9%), 평균 50.6세(65세+ 29.9% 초고령), 1인 세대 45.34%<br/>
+            • <strong>가남읍:</strong> 13,866명(-1.6%, 12.3%), 평균 51.5세(60대 남성 11% 최다), <strong>1인 세대 50.08%</strong>`;
+          actions.push({ label: '종합 요약 보기', fn: `switchTab('overview')` });
+        } else if (/(매각|평당|시세|실거래|임대료|창고|수장고|호가)/.test(ns)) {
+          replyHtml = `<strong>💰 대상지(699평) 매각가 및 주변 시세</strong><br/>
+            • <strong>대상지 검토가:</strong> 2025 인하가 10억(평당 143만, 불발) → <strong>8억 검토(평당 114만, 3안 ⓑ)</strong><br/>
+            • <strong>주변 비교:</strong> 가남 대지 50만 / 본두리 공장 68만 / 삼군리 전답 72만 / 신해리 농림 80만 / <strong>가남산단 분양 240만</strong> / 양귀리 창고 344만<br/>
+            • <strong>임대:</strong> 가남 창고 월 평당 2.8~3.2만 vs 2안(수장고) 평당 2.0만 가정`;
+          actions.push({ label: '시뮬레이터 열기', fn: `switchTab('pipeline'); setTimeout(()=>document.getElementById('simulatorCard').scrollIntoView({behavior:'smooth'}),120);` });
+        } else if (/(교통량|국도3호선|3번국도|소로1류|삼군사거리|도로)/.test(ns)) {
+          replyHtml = `<strong>🚗 교통량 및 도로 접합 현황</strong><br/>
+            • <strong>국도 3호선 일 교통량(0328-02):</strong> 10,693 ~ 19,221대/일 (12.24~31 상시조사)<br/>
+            • <strong>대상지 앞 도로:</strong> 소로1류(폭 10~12m) 접합 · 삼군사거리 직선 0.32km<br/>
+            • <strong>가남역:</strong> KTX-이음 하루 8편(판교 38~40분), 일평균 승하차 22명`;
+          actions.push({ label: '배후지·지도 탭 보기', fn: `switchTab('map')` });
+        } else if (/(상권|개폐업|폐업|유동인구|음식점)/.test(ns)) {
+          replyHtml = `<strong>🏪 가남읍 상권 활력도 (2021~2023)</strong><br/>
+            • 가남읍 생활밀접업종 <strong>652개</strong> (유동인구 ha당 10명)<br/>
+            • 3개년 개업/폐업: 2021(85/62) → 2022(90/71) → <strong>2023(94/83, 순증 +11 축소)</strong><br/>
+            • 중심상권은 태평리(3.3km), 의류 등은 이천·장호원으로 유출`;
+          actions.push({ label: '인구·상권 탭 보기', fn: `switchTab('market')` });
+        } else if (/(피크|시간대|주중|주말|포지션|추천업종)/.test(ns)) {
+          replyHtml = `<strong>⏱️ 주중 vs 주말 듀얼 포지셔닝</strong><br/>
+            • <strong>주중:</strong> 출근(07~09)·점심(11:30~13:30)·퇴근(17:30~19:30) — DT, 점심·회식 식당, 1인 주거<br/>
+            • <strong>주말:</strong> 골프 티오프 전(06~08)·나들이(11~17)·<strong>골프 종료 중복(13~16)</strong> — 대형 주차장, 베이커리 카페, 4~8인 룸 한식`;
+          actions.push({ label: '종합 요약 보기', fn: `switchTab('overview')` });
+        } else if (/(정책|2035|2027|바우처|보조사업|도시기본계획)/.test(ns)) {
+          replyHtml = `<strong>🏛️ 여주시 행정 · 지원 정책</strong><br/>
+            • <strong>2035 도시기본계획:</strong> 계획인구 13.2만 명, 4개 생활권(가남 포함)<br/>
+            • <strong>2027 관광 확산의 해:</strong> 41개 과제, 추가 소비 500억 원 목표<br/>
+            • <strong>골프장 상생 바우처:</strong> 이용객 1인 1만 원 지역 바우처 (2026~2027 지속 여부 확인 필요)`;
+          actions.push({ label: '인허가·정책 탭 보기', fn: `switchTab('compliance')` });
+        } else if (/(대상지|개요|현황|스튜디오|2046|주소|면적)/.test(ns)) {
+          replyHtml = `<strong>📌 대상지 기본 개요</strong><br/>
+            • <strong>소재지:</strong> 경기도 여주시 가남읍 가남로 34 (삼군리 358-3)<br/>
+            • <strong>규모/용도:</strong> 2,311㎡(약 699평) · 공장용지 · 계획관리지역(성장관리계획 일반형)<br/>
+            • <strong>현황:</strong> 스튜디오 2046 연극 의상(플레임즈), LED 설비 보관 중`;
+          actions.push({ label: '종합 요약 보기', fn: `switchTab('overview')` });
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // STEP 5: 용어 도우미 매칭 (18개 핵심 용어)
+      // ---------------------------------------------------------------------
+      if (!replyHtml) {
+        const glossMatch = GLOSSARY_DATA.find(g => {
+          const tNorm = g.term.toLowerCase().replace(/[·()\s-]/g, '');
+          return ns.includes(tNorm) || nlu.stems.some(st => st.length >= 2 && tNorm.includes(st));
+        });
+        if (glossMatch) {
+          replyHtml = `<strong>📘 용어 도우미: ${glossMatch.term}</strong><br/>
+            <p class="mt-1">${glossMatch.desc}</p>
+            <div class="mt-1.5 p-2 rounded-lg bg-blue-50 text-blue-900 text-[11px]"><strong>대상지 적용:</strong> ${glossMatch.point}</div>`;
+          actions.push({ label: '용어 도우미 탭에서 보기', fn: `switchHelperTab('glossary')` });
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // STEP 6: 무실패 폴백 검색 (POI 44 + 아카이브 71 + 용어 18 통합 점수)
+      // ---------------------------------------------------------------------
+      if (!replyHtml) {
+        const fallbackInds = EXCEL_ARCHIVE
+          .map(r => {
+            const txt = (r.item + ' ' + r.content + ' ' + r.note).toLowerCase();
+            let sc = 0;
+            for (const st of nlu.stems) { if (st.length >= 2 && txt.includes(st)) sc += 20; }
+            sc += Math.round(diceSimilarity(nlu.noSpace, r.item.toLowerCase()) * 30);
+            return { r, sc };
+          })
+          .filter(x => x.sc > 10)
+          .sort((a, b) => b.sc - a.sc)
+          .slice(0, 3);
+
+        if (fallbackInds.length > 0) {
+          replyHtml = `<strong>🔎 '${query}' 관련 데이터 검색 결과</strong><ul class="mt-1.5 space-y-1.5">` +
+            fallbackInds.map(x => `<li>• <strong>${x.r.item}:</strong> ${x.r.content} <span class="text-slate-400">(${x.r.src})</span></li>`).join('') + `</ul>`;
+          actions.push({ label: '원본 아카이브에서 보기', fn: `jumpToArchive(${fallbackInds[0].r.id})` });
+        } else {
+          replyHtml = `질문하신 <strong>'${query}'</strong>와 정확히 일치하는 항목을 찾지 못했습니다. 아래 예시처럼 물어보시면 바로 답변해 드립니다!
+            <div class="flex flex-wrap gap-1 mt-2">
+              <button onclick="askChatbot('여주 프리미엄 아울렛 얼마나 걸려?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">아울렛 거리</button>
+              <button onclick="askChatbot('10분 이내 골프장')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">10분 이내 골프장</button>
+              <button onclick="askChatbot('평당 120만원이면 얼마야?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">평당 120만원 계산</button>
+              <button onclick="askChatbot('정화조 규제 뭐야?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">정화조 규제</button>
+            </div>`;
+        }
+      }
+
+      const actionBtns = actions.length
+        ? `<div class="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-slate-100">` + actions.map(a => `<button onclick="${a.fn}" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563EB] font-semibold text-[11px]">${a.label} →</button>`).join('') + `</div>`
+        : '';
+
+      box.innerHTML += `<div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3 shadow-sm text-slate-700 leading-relaxed">${replyHtml}${actionBtns}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setGlossaryCat(cat) {
+      glossaryCatFilter = cat;
+      document.querySelectorAll('.gcat-btn').forEach(b => {
+        const active = b.dataset.gcat === cat;
+        b.className = active ? 'gcat-btn shrink-0 px-2 py-1 rounded text-[11px] font-semibold bg-[#0F172A] text-white' : 'gcat-btn shrink-0 px-2 py-1 rounded text-[11px] font-semibold bg-white border border-slate-200 text-slate-600';
+      });
+      renderGlossary();
+    }
+
+    function renderGlossary() {
+      const q = (document.getElementById('glossarySearchInput')?.value || '').trim().toLowerCase();
+      const list = GLOSSARY_DATA.filter(g => {
+        if (glossaryCatFilter !== '전체' && g.cat !== glossaryCatFilter) return false;
+        if (q && !(g.term.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.point.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const container = document.getElementById('glossaryList');
+      if (!list.length) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">검색된 용어가 없습니다.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(g => `
+        <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm space-y-1.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900">${g.term}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold shrink-0">${g.cat}</span>
+          </div>
+          <p class="text-slate-600 leading-relaxed">${g.desc}</p>
+          <div class="p-2 rounded-lg bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 leading-relaxed">
+            <strong>대상지 포인트:</strong> ${g.point}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 14. BOOTSTRAP ON LOAD
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initCharts();
+      initLeafletMap();
+      filterTimeline('ALL');
+      updateSimulator();
+      loadDdTasks();
+      renderArchiveTable();
+      renderGlossary();
+    });
+  </script>
+</body>
+</html>
