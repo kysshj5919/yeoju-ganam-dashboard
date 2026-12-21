@@ -139,6 +139,14 @@
         </button>
       </nav>
 
+      <div class="px-3 pt-3 border-t border-slate-800">
+        <div class="px-1 pb-1.5 text-[11px] font-semibold tracking-wide text-slate-500">첨부 자료</div>
+        <button type="button" onclick="openAttachment()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition-all bg-slate-800/80 border border-slate-700/60 text-slate-200 hover:bg-slate-700 hover:text-white">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0 text-sky-300"></i>
+          <span class="min-w-0 text-[13px] leading-snug break-keep">활용 3개 안 비교 (요약 보고)<span class="block text-[11px] font-normal text-slate-400">PDF 1쪽 · 눌러서 열기</span></span>
+        </button>
+      </div>
+
       <div class="p-4 m-3 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs text-slate-300 space-y-1.5">
         <div class="font-semibold text-white flex items-center justify-between">
           <span>엑셀 데이터 반영</span>
@@ -207,6 +215,7 @@
           <button onclick="switchTab('market')" data-nav-mobile="market" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">3. 인구·상권·수요</button>
           <button onclick="switchTab('pipeline')" data-nav-mobile="pipeline" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">4. 개발호재·시세</button>
           <button onclick="switchTab('compliance')" data-nav-mobile="compliance" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">5. 인허가·실사</button>
+          <button type="button" onclick="openAttachment()" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700">첨부 · 활용 3개 안 비교 (요약 보고)</button>
         </div>
       </header>
 
@@ -249,6 +258,47 @@
                   토지·규제 상세 →
                 </button>
               </div>
+            </div>
+
+            <!-- BUILDING STATUS (건축물 현황) -->
+            <div class="mt-3 pt-3 border-t border-slate-800">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[11px] font-bold">건물 현황</span>
+                <span class="text-xs text-slate-300">3개 동 · 연면적 <strong class="text-white">408.8평</strong>(1,351.4㎡) · 건축면적 245.3평 · 경량철골조 · 2000.09 사용승인</span>
+              </div>
+              <div class="mt-2 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2">
+                <div class="rounded-xl bg-slate-800/70 border border-slate-700/60 px-3 py-2">
+                  <div class="text-[11px] text-slate-400">현재 건폐율</div>
+                  <div class="text-base font-bold text-white leading-tight mt-0.5">35.10<span class="text-xs font-medium text-slate-400 ml-0.5">%</span></div>
+                  <div class="text-[11px] text-slate-400 mt-0.5 break-keep">한도 40% → 완화 50%</div>
+                </div>
+                <div class="rounded-xl bg-slate-800/70 border border-slate-700/60 px-3 py-2">
+                  <div class="text-[11px] text-slate-400">현재 용적률</div>
+                  <div class="text-base font-bold text-white leading-tight mt-0.5">58.48<span class="text-xs font-medium text-slate-400 ml-0.5">%</span></div>
+                  <div class="text-[11px] text-slate-400 mt-0.5 break-keep">한도 100% → 완화 125%</div>
+                </div>
+                <div class="rounded-xl bg-slate-800/70 border border-slate-700/60 px-3 py-2">
+                  <div class="text-[11px] text-slate-400">A동 · 지상 2층</div>
+                  <div class="text-base font-bold text-white leading-tight mt-0.5">274<span class="text-xs font-medium text-slate-400 ml-0.5">평</span></div>
+                  <div class="text-[11px] text-slate-400 mt-0.5 break-keep">1층 창고 152.6평 · 2층 공장 121.8평</div>
+                </div>
+                <div class="rounded-xl bg-slate-800/70 border border-slate-700/60 px-3 py-2">
+                  <div class="text-[11px] text-slate-400">B동 · 지상 1층</div>
+                  <div class="text-base font-bold text-white leading-tight mt-0.5">69<span class="text-xs font-medium text-slate-400 ml-0.5">평</span></div>
+                  <div class="text-[11px] text-slate-400 mt-0.5 break-keep">1층 창고 69.0평</div>
+                </div>
+                <div class="rounded-xl bg-slate-800/70 border border-slate-700/60 px-3 py-2 col-span-2 md:col-span-1">
+                  <div class="text-[11px] text-slate-400">C동 · 지상 2층</div>
+                  <div class="text-base font-bold text-white leading-tight mt-0.5">65<span class="text-xs font-medium text-slate-400 ml-0.5">평</span></div>
+                  <div class="text-[11px] text-slate-400 mt-0.5 break-keep">1층 사무실 40.4평 · 2층 실험실 20.5평·숙소 4.4평</div>
+                </div>
+              </div>
+              <p class="mt-2 text-xs text-slate-300 leading-relaxed">
+                <span class="text-slate-400 font-medium">사용 현황:</span> 5년 미사용 · 전 동 누수 · 일부 공간에 스튜디오 2046 의상(플레임즈)·LED 설비 보관
+              </p>
+              <p class="mt-1 text-[11px] text-slate-500 leading-relaxed">
+                * 동별 면적·용도와 건폐율·용적률은 건축물대장 요약 기준(원본 대장 대조 필요). 동별 용도는 대장상 용도이며 동별 실사용 구분은 미확인.
+              </p>
             </div>
           </div>
 
@@ -315,7 +365,7 @@
             <div class="xl:col-span-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
               <div class="flex items-center justify-between mb-3">
                 <div>
-                  <h3 class="text-sm font-bold text-slate-900">여주시 vs 가남읍 핵심 지표 비교 (엑셀 섹션 2 전체)</h3>
+                  <h3 class="text-sm font-bold text-slate-900">여주시 vs 가남읍 핵심 지표 비교</h3>
                   <p class="text-xs text-slate-500 mt-0.5">인구, 고용, 주거 시세, 외식·여가 인프라 및 시사점</p>
                 </div>
                 <span class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">2025~2026 기준</span>
@@ -378,7 +428,7 @@
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">주중 vs 주말·공휴일 듀얼 포지셔닝 보드 (엑셀 섹션 3)</h3>
+                <h3 class="text-sm font-bold text-slate-900">주중 vs 주말·공휴일 듀얼 포지셔닝 보드</h3>
                 <p class="text-xs text-slate-500 mt-0.5">24시간 피크 타임 비교 및 시간대별·타깃별 요구 시설 구조</p>
               </div>
               <span class="text-xs font-semibold text-[#0D9488] bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
@@ -581,7 +631,7 @@
 
           <!-- EXCEL SECTION 7: 교통·접근 핵심 지표 바 -->
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-            <h3 class="text-sm font-bold text-slate-900 mb-3">교통·접근 핵심 지표 (엑셀 섹션 7)</h3>
+            <h3 class="text-sm font-bold text-slate-900 mb-3">교통·접근 핵심 지표</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
                 <div class="text-slate-500 font-medium">국도 3호선 일 교통량 (0328-02)</div>
@@ -686,7 +736,7 @@
 
           <!-- Row 2: 산업·고용 배후 (Excel Section 8 100%) -->
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <h3 class="text-sm font-bold text-slate-900 mb-3">산업 · 고용 배후 (엑셀 섹션 8 전체)</h3>
+            <h3 class="text-sm font-bold text-slate-900 mb-3">산업 · 고용 배후</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 text-xs">
               <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                 <div class="text-slate-500 font-semibold">여주시 전체 사업체 (2022)</div>
@@ -715,7 +765,7 @@
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">광역 관광 · 레저 연 방문객 규모 (엑셀 섹션 9)</h3>
+                <h3 class="text-sm font-bold text-slate-900">광역 관광 · 레저 연 방문객 규모</h3>
                 <p class="text-xs text-slate-500 mt-0.5">단위: 만 명 · 여주 프리미엄 아울렛 2027년 +1만㎡ 확장 예정</p>
               </div>
               <span class="text-[11px] px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">
@@ -743,7 +793,7 @@
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <h2 class="text-xl font-bold text-slate-900 tracking-tight">개발 호재 · 부동산 시세 · 수익성 시뮬레이터</h2>
-              <p class="text-xs text-slate-500 mt-0.5">엑셀 섹션 5(개발 호재 11건) 및 섹션 10(시세 8건·임대료) 기반 사업성 분석</p>
+              <p class="text-xs text-slate-500 mt-0.5">개발 호재 11건 및 시세 8건·임대료 기반 사업성 분석</p>
             </div>
           </div>
 
@@ -915,7 +965,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <!-- 토지·인허가 상세 카드 (Excel Section 6) -->
             <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-              <h3 class="text-sm font-bold text-slate-900">토지 · 건축 인허가 스펙 (엑셀 섹션 6)</h3>
+              <h3 class="text-sm font-bold text-slate-900">토지 · 건축 인허가 스펙</h3>
               <div class="space-y-2 text-xs">
                 <div class="flex justify-between py-2 border-b border-slate-100">
                   <span class="text-slate-500">지번 · 지목 · 면적</span>
@@ -971,7 +1021,7 @@
               </div>
 
               <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2.5 text-xs">
-                <h3 class="text-sm font-bold text-slate-900">행정 · 정책 · 지원사업 (엑셀 섹션 11)</h3>
+                <h3 class="text-sm font-bold text-slate-900">행정 · 정책 · 지원사업</h3>
                 <ul class="space-y-1.5 text-slate-700">
                   <li>• <strong>2035 여주 도시기본계획:</strong> 계획인구 13.2만 명, 4개 생활권(여주능서·가남·북내·대신)</li>
                   <li>• <strong>2027 관광 확산의 해:</strong> 41개 과제, 추가 소비 500억 원 목표, 아울렛 공동 프로모션</li>
@@ -1007,6 +1057,36 @@
   <!-- =================================================================== -->
   <!-- FLOATING MINI CHATBOT & GLOSSARY HELPER WIDGET -->
   <!-- =================================================================== -->
+  <!-- =================================================================== -->
+  <!-- ATTACHMENT VIEWER (활용 3개 안 비교 요약 보고) -->
+  <!-- =================================================================== -->
+  <div id="attachmentModal" class="hidden fixed inset-0 z-[2000] no-print" role="dialog" aria-modal="true" aria-labelledby="attachmentTitle">
+    <div class="absolute inset-0 bg-slate-900/70" onclick="closeAttachment()"></div>
+    <div class="absolute inset-2 sm:inset-6 lg:inset-10 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200">
+        <div class="min-w-0">
+          <h2 id="attachmentTitle" class="text-sm font-bold text-slate-900 truncate">활용 3개 안 비교 (요약 보고)</h2>
+          <p class="text-[11px] text-slate-500 truncate">여주 가남로 34 유휴부지 활용 3개 안 비교 · 2026.12 · 전략기획팀</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="./docs/ganamro34-3-options-summary.pdf" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>PDF 원본 열기</span>
+          </a>
+          <a href="./docs/ganamro34-3-options-summary.pdf" download="여주 가남로34 유휴부지 활용 3개 안 비교_Summary.pdf" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">내려받기</span>
+          </a>
+          <button type="button" onclick="closeAttachment()" aria-label="닫기" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="attachmentScroller" class="flex-1 overflow-auto bg-slate-100 p-2 sm:p-4">
+        <img id="attachmentImage" alt="여주 가남로 34 유휴부지 활용 3개 안 비교 요약 보고 1쪽" class="block mx-auto bg-white shadow-md rounded-lg cursor-zoom-in max-w-full" onclick="toggleAttachmentZoom()" />
+      </div>
+      <div class="px-4 py-2 border-t border-slate-200 text-[11px] text-slate-500">미리보기를 누르면 확대·축소됩니다. 글자 선택이나 링크는 'PDF 원본 열기'에서 이용할 수 있습니다.</div>
+    </div>
+  </div>
+
   <div id="floating-helper-root" class="fixed bottom-5 right-5 z-50 no-print">
     <!-- Floating Trigger Button -->
     <button id="helperFab" onclick="toggleHelperWidget()" class="flex items-center gap-2 px-4 py-3 rounded-full bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-bold shadow-xl border border-slate-700 transition-transform hover:scale-105">
@@ -2511,6 +2591,46 @@
       updateSimulator();
       loadDdTasks();
       renderGlossary();
+    });
+  
+
+    // =====================================================================
+    // ATTACHMENT VIEWER
+    // =====================================================================
+    const ATTACHMENT_IMAGE_SRC = './docs/ganamro34-3-options-summary.png';
+    function openAttachment() {
+      const modal = document.getElementById('attachmentModal');
+      const img = document.getElementById('attachmentImage');
+      if (!modal || !img) return;
+      if (!img.getAttribute('src')) img.setAttribute('src', ATTACHMENT_IMAGE_SRC);
+      setAttachmentZoom(false);
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeAttachment() {
+      const modal = document.getElementById('attachmentModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+    function setAttachmentZoom(zoomed) {
+      const img = document.getElementById('attachmentImage');
+      const scroller = document.getElementById('attachmentScroller');
+      if (!img) return;
+      img.dataset.zoomed = zoomed ? '1' : '';
+      img.classList.toggle('max-w-full', !zoomed);
+      img.classList.toggle('max-w-none', zoomed);
+      img.classList.toggle('cursor-zoom-in', !zoomed);
+      img.classList.toggle('cursor-zoom-out', zoomed);
+      img.style.width = zoomed ? (window.innerWidth < 640 ? '1100px' : '2000px') : '';
+      if (scroller && !zoomed) { scroller.scrollTop = 0; scroller.scrollLeft = 0; }
+    }
+    function toggleAttachmentZoom() {
+      const img = document.getElementById('attachmentImage');
+      if (img) setAttachmentZoom(!img.dataset.zoomed);
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAttachment();
     });
   </script>
 </body>
