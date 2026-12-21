@@ -137,18 +137,14 @@
           <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
           <span>5. 인허가 · 행정 · 실사</span>
         </button>
-        <button onclick="switchTab('archive')" data-nav="archive" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
-          <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
-          <span>6. 원본 데이터 아카이브</span>
-        </button>
       </nav>
 
       <div class="p-4 m-3 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs text-slate-300 space-y-1.5">
         <div class="font-semibold text-white flex items-center justify-between">
-          <span>엑셀 데이터 반영률</span>
-          <span class="px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 text-[10px] font-bold">100%</span>
+          <span>엑셀 데이터 반영</span>
+          <span class="px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 text-[10px] font-bold">요약</span>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed">시트1 11개 섹션(71행) + 시트2 고유 배후지 44개소 전수 탑재</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">시트1 11개 섹션 핵심 지표 요약 + 시트2 고유 배후지 44개소 반영</p>
       </div>
     </aside>
 
@@ -181,7 +177,7 @@
                 id="globalSearchInput"
                 oninput="handleGlobalSearch()"
                 onfocus="handleGlobalSearch()"
-                placeholder="전역 검색 (지표 71건 · 배후지 44곳 · 용어 18건)"
+                placeholder="전역 검색 (배후지 44곳 · 용어 18건)"
                 class="w-full pl-9 pr-8 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB] transition-all"
               />
               <button id="globalSearchClear" onclick="clearGlobalSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -211,7 +207,6 @@
           <button onclick="switchTab('market')" data-nav-mobile="market" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">3. 인구·상권·수요</button>
           <button onclick="switchTab('pipeline')" data-nav-mobile="pipeline" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">4. 개발호재·시세</button>
           <button onclick="switchTab('compliance')" data-nav-mobile="compliance" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">5. 인허가·실사</button>
-          <button onclick="switchTab('archive')" data-nav-mobile="archive" class="mobile-nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">6. 원본 아카이브</button>
         </div>
       </header>
 
@@ -518,12 +513,12 @@
           <!-- HERO MAP LAYOUT: LEFT 65% LEAFLET MAP + RIGHT 35% DETAIL & LIST -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <!-- Left: Leaflet Map -->
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative">
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative isolate">
               <div id="leafletMap" class="w-full h-[420px] lg:h-[560px]"></div>
 
               <!-- Top-Right Basemap Switcher (3 Modes) -->
               <div class="absolute top-3 right-3 z-[500] bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-slate-200 shadow-md flex items-center gap-1">
-                <button onclick="switchBasemap('osm')" data-basemap="osm" class="basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white transition-colors">
+                <button onclick="switchBasemap('osm')" data-basemap="osm" class="basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
                   기본(OSM)
                 </button>
                 <button onclick="switchBasemap('esriStreet')" data-basemap="esriStreet" class="basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
@@ -533,6 +528,9 @@
                   Esri 위성
                 </button>
               </div>
+
+              <!-- Over-zoom Notice (shown only when the active basemap has no deeper tiles) -->
+              <div id="basemapZoomHint" style="top: 52px; right: 12px; max-width: min(300px, calc(100% - 24px)); z-index: 500;" class="hidden absolute bg-amber-50/95 backdrop-blur-sm px-2.5 py-1.5 rounded-lg border border-amber-200 shadow-sm text-[11px] leading-snug text-amber-900"></div>
 
               <!-- Floating Legend (Clip-Safe) -->
               <div style="left: 12px; bottom: 12px; max-width: calc(100% - 24px); flex-wrap: wrap; box-sizing: border-box; z-index: 500;" class="absolute bg-white/95 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200 shadow-md text-[11px] flex items-center gap-x-3 gap-y-1">
@@ -1002,67 +1000,6 @@
           </div>
         </section>
 
-        <!-- =================================================================== -->
-        <!-- TAB 6: 원본 데이터 아카이브 (100% Full Excel Source Explorer — 71 Rows) -->
-        <!-- =================================================================== -->
-        <section id="tab-archive" class="section-panel hidden space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <h2 class="text-xl font-bold text-slate-900 tracking-tight">원본 데이터 아카이브 (엑셀 시트1 전체 71건)</h2>
-              <p class="text-xs text-slate-500 mt-0.5">엑셀 11개 섹션의 모든 항목, 수치, 출처(기준 시점) 및 비고·확인 필요 사항을 100% 조회할 수 있습니다.</p>
-            </div>
-            <span class="text-xs font-bold text-[#2563EB] bg-blue-50 px-3 py-1 rounded-lg" id="archiveCountBadge">71건 중 71건 표시</span>
-          </div>
-
-          <!-- Archive Filter Controls -->
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="archiveSectionFilter" onchange="renderArchiveTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
-                <option value="ALL">전체 섹션 (1~11)</option>
-                <option value="1. 기본 개요">1. 기본 개요</option>
-                <option value="2. 인구·고용·주거">2. 인구·고용·주거</option>
-                <option value="3. 주중·주말 수요">3. 주중·주말 수요</option>
-                <option value="4. 상권·업종">4. 상권·업종</option>
-                <option value="5. 개발 호재">5. 개발 호재</option>
-                <option value="6. 토지·인허가">6. 토지·인허가</option>
-                <option value="7. 교통·접근성">7. 교통·접근성</option>
-                <option value="8. 산업·고용 배후">8. 산업·고용 배후</option>
-                <option value="9. 관광·레저">9. 관광·레저</option>
-                <option value="10. 부동산 시세">10. 부동산 시세</option>
-                <option value="11. 행정·정책">11. 행정·정책</option>
-              </select>
-              <div class="flex gap-1">
-                <button onclick="setArchiveStatus('ALL')" data-astatus="ALL" class="astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0F172A] text-white">전체</button>
-                <button onclick="setArchiveStatus('정상')" data-astatus="정상" class="astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">정상</button>
-                <button onclick="setArchiveStatus('확인 필요')" data-astatus="확인 필요" class="astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">확인 필요</button>
-                <button onclick="setArchiveStatus('확인 불가')" data-astatus="확인 불가" class="astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">확인 불가</button>
-              </div>
-            </div>
-            <input type="text" id="archiveSearchInput" oninput="renderArchiveTable()" placeholder="항목, 내용, 출처, 비고 검색..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB] lg:w-72" />
-          </div>
-
-          <!-- Archive Table -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="overflow-x-auto max-h-[600px]">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 z-10">
-                  <tr>
-                    <th class="py-3 px-3 font-semibold w-10 text-center">#</th>
-                    <th class="py-3 px-3 font-semibold w-32">섹션</th>
-                    <th class="py-3 px-3 font-semibold w-28">구분</th>
-                    <th class="py-3 px-3 font-semibold w-40">항목</th>
-                    <th class="py-3 px-3 font-semibold">내용</th>
-                    <th class="py-3 px-3 font-semibold w-40">출처 (기준 시점)</th>
-                    <th class="py-3 px-3 font-semibold w-48">비고 · 확인 필요</th>
-                    <th class="py-3 px-3 font-semibold w-20 text-center">상태</th>
-                  </tr>
-                </thead>
-                <tbody id="archiveTableBody" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
       </main>
     </div>
   </div>
@@ -1087,7 +1024,7 @@
           </div>
           <div>
             <div class="text-xs font-bold">여주 사업분석 도우미</div>
-            <div class="text-[10px] text-slate-400">엑셀 71건 · 배후지 44곳 · 용어 18건 연동</div>
+            <div class="text-[10px] text-slate-400">배후지 44곳 · 용어 18건 연동</div>
           </div>
         </div>
         <button onclick="toggleHelperWidget(false)" class="p-1 rounded-lg hover:bg-slate-800 text-slate-300">
@@ -1151,7 +1088,7 @@
     // -----------------------------------------------------------------------
     // 1. GLOBAL STATE & CONFIGURATION
     // -----------------------------------------------------------------------
-    const TARGET_COORDS = [37.2118, 127.5693]; // 경기도 여주시 가남읍 가남로 34 (삼군리 358-3)
+    const TARGET_COORDS = [37.22201, 127.56010]; // 경기도 여주시 가남읍 가남로 34 (삼군리 358-3) · 도로명주소 기준 좌표
     const SITE_AREA_PYEONG = 699;
 
     const CAT_COLORS = {
@@ -1167,7 +1104,6 @@
     let mapCatFilter = '전체';
     let mapRegionFilter = '전체';
     let mapTimeFilter = 'ALL';
-    let archiveStatusFilter = 'ALL';
     let glossaryCatFilter = '전체';
     let selectedPoiId = null;
 
@@ -1176,8 +1112,12 @@
     let routeLayer = null;
     let circlesLayer = null;
     let basemapLayers = {};
-    let activeBasemapKey = 'osm';
+    let activeBasemapKey = null;
     let osmErrorCount = 0;
+    // 지도 서비스별로 실제 지도 조각이 제공되는 최대 확대 단계(이 지역 기준 실측).
+    // 이 단계를 넘으면 '없는 타일'을 요청하지 않고 마지막 단계 조각을 늘려서 표시한다.
+    const MAP_MAX_ZOOM = 19;
+    const BASEMAP_NATIVE_MAX = { osm: 19, esriStreet: 13, esriSatellite: 18 };
 
     let chartCompareDemo = null;
     let chartBizTrend = null;
@@ -1189,148 +1129,50 @@
     // 2. POI DATASET (44 UNIQUE FACILITIES FROM EXCEL SHEET 2)
     // -----------------------------------------------------------------------
     const POI_DATA = [
-      { id: 1, cat: '주중 수요원', region: '이천시', name: 'SK하이닉스 이천캠퍼스', addr: '경기 이천시 부발읍 경충대로 2091', dist: 12.0, time: 17, note: '근무 인원 약 2만 명(블로그 보도 인용, 공식 확인 불가)', lat: 37.2512, lng: 127.4905 },
-      { id: 2, cat: '주중 수요원', region: '여주시', name: 'KCC글라스 여주공장', addr: '경기 여주시 가남읍 여주남로 541', dist: 5.7, time: 9, note: '규모 확인 불가 · 대상지 인근 대형 제조 거점', lat: 37.2355, lng: 127.5420 },
-      { id: 3, cat: '주중 수요원', region: '여주시', name: '에이스침대 여주공장', addr: '경기 여주시 가남읍 헌바디길 23-13', dist: 4.6, time: 7, note: '종업원 158명(공장등록 현황)', lat: 37.2285, lng: 127.5515 },
-      { id: 4, cat: '주중 수요원', region: '여주시', name: '무신사로지스틱스 여주3물류센터', addr: '경기 여주시 가남읍 본두1길 17-50', dist: 2.7, time: 4, note: '무신사로지스틱스 등록 창고 75,824㎡(센터별 구분 확인 필요)', lat: 37.2248, lng: 127.5752 },
-      { id: 5, cat: '주중 수요원', region: '여주시', name: '벽산 여주공장', addr: '경기 여주시 가남읍 경충대로 1418', dist: 3.0, time: 5, note: '규모 확인 불가 · 대상지 반경 3km 내 공장', lat: 37.2205, lng: 127.5485 },
-      { id: 6, cat: '주중 수요원', region: '여주시', name: '비씨월드제약 여주공장', addr: '경기 여주시 가남읍 여주남로 872-23', dist: 1.4, time: 2, note: '규모 확인 불가 · 대상지 최근접 제약 공장', lat: 37.2185, lng: 127.5625 },
-      { id: 7, cat: '주중 수요원', region: '여주시', name: '가남읍 중심상권(행정복지센터)', addr: '경기 여주시 가남읍 태평중앙1길 20', dist: 3.3, time: 4, note: '가남읍 생활밀접업종 652개(2023), 중심상권은 태평리', lat: 37.2023, lng: 127.5438 },
-      { id: 8, cat: '주말 수요원', region: '여주시', name: '여주 프리미엄 아울렛', addr: '경기 여주시 명품로 360', dist: 8.9, time: 14, note: '연 1,000만 명(2024 첫 돌파), 영업면적 5.34만㎡(2027년 +1만㎡ 확장)', lat: 37.2422, lng: 127.6122 },
-      { id: 9, cat: '주말 수요원', region: '여주시', name: '은아목장', addr: '경기 여주시 가남읍 금당5길 139', dist: 9.5, time: 18, note: '운영 중(가족 체험 목장) · 방문객 수 확인 불가', lat: 37.1695, lng: 127.5150 },
-      { id: 10, cat: '주말 수요원', region: '여주시', name: '여주곤충박물관', addr: '경기 여주시 명성로 114-146', dist: 14.3, time: 21, note: '방문객 수 확인 불가 · 가족 체험 시설', lat: 37.2835, lng: 127.6480 },
-      { id: 11, cat: '주말 수요원', region: '여주시', name: '주주팜', addr: '경기 여주시 점동면 가남로 1126-1', dist: 11.1, time: 13, note: '방문객 수 확인 불가 · 체험 농장', lat: 37.1945, lng: 127.6575 },
-      { id: 12, cat: '주말 수요원', region: '이천시', name: '테르메덴', addr: '경기 이천시 모가면 사실로 984', dist: 16.8, time: 20, note: '2025년 방문객 423,495명(비고: 25년 약 28만 명 수치 상충)', lat: 37.1972, lng: 127.4342 },
-      { id: 13, cat: '주말 수요원', region: '이천시', name: '시몬스 테라스', addr: '경기 이천시 모가면 사실로 988', dist: 16.6, time: 20, note: '방문객 수 확인 불가 · 테르메덴 인접 복합문화공간', lat: 37.1982, lng: 127.4375 },
-      { id: 14, cat: '주말 수요원', region: '여주시', name: '루덴시아', addr: '경기 여주시 산북면 금품1로 177', dist: 35.1, time: 37, note: '운영 중(유럽풍 테마파크) · 방문객 수 확인 불가', lat: 37.3925, lng: 127.4380 },
-      { id: 15, cat: '주말 수요원', region: '여주시', name: '남한강 출렁다리·신륵사 관광지', addr: '경기 여주시 천송동 575', dist: 13.8, time: 19, note: '출렁다리 누적 200만 명 초과(2025.12.29 기준)', lat: 37.2995, lng: 127.6565 },
-      { id: 16, cat: '주말 수요원', region: '여주시', name: '세종대왕릉(영릉)', addr: '경기 여주시 세종대왕면 영릉로 269-50', dist: 13.1, time: 18, note: '방문객 수 확인 불가 · 여주 대표 역사 관광지', lat: 37.3082, lng: 127.6032 },
-      { id: 17, cat: '골프', region: '여주시', name: '자유CC', addr: '경기 여주시 가남읍 자유그린길 69', dist: 3.1, time: 8, note: '골프장 20개·연 200만 명 이상(여주시 전체, 2023) · 최근접 골프장', lat: 37.2065, lng: 127.6015 },
-      { id: 18, cat: '골프', region: '여주시', name: '트리니티클럽', addr: '경기 여주시 가남읍 가남로 320-21', dist: 4.2, time: 10, note: '대상지 10km 이내 주요 회원제 골프장', lat: 37.2295, lng: 127.5890 },
-      { id: 19, cat: '골프', region: '여주시', name: '아리지CC', addr: '경기 여주시 가남읍 아리지그린길 68', dist: 4.1, time: 9, note: '대상지 10km 이내 주요 대중제 골프장', lat: 37.1825, lng: 127.5865 },
-      { id: 20, cat: '골프', region: '여주시', name: '솔모로CC', addr: '경기 여주시 가남읍 솔모로그린길 171', dist: 6.6, time: 11, note: '대상지 10km 이내 주요 골프장', lat: 37.1755, lng: 127.5615 },
-      { id: 21, cat: '골프', region: '여주시', name: '금강CC', addr: '경기 여주시 가남읍 금강그린길 84', dist: 5.6, time: 8, note: '대상지 10km 이내 주요 골프장', lat: 37.2345, lng: 127.5290 },
-      { id: 22, cat: '골프', region: '여주시', name: '남여주GC', addr: '경기 여주시 가여로 532', dist: 7.5, time: 13, note: '대상지 10km 이내 주요 대중제 골프장', lat: 37.2585, lng: 127.5955 },
-      { id: 23, cat: '골프', region: '여주시', name: '동여주CC(체력단련장)', addr: '경기 여주시 가남읍 그랜드그린길 107', dist: 5.8, time: 10, note: '대상지 10km 이내 주요 골프장', lat: 37.1815, lng: 127.5190 },
-      { id: 24, cat: '골프', region: '여주시', name: '해슬리나인브릿지', addr: '경기 여주시 명품1로 76', dist: 8.3, time: 15, note: '대상지 10km 이내 하이엔드 골프장(아울렛 인접)', lat: 37.2465, lng: 127.6240 },
-      { id: 25, cat: '골프', region: '여주시', name: '빅토리아GC', addr: '경기 여주시 가남읍 송삼로 191', dist: 10.9, time: 15, note: '가남읍 남부권 골프장', lat: 37.1525, lng: 127.5450 },
-      { id: 26, cat: '골프', region: '여주시', name: '더시에나 벨루토(구 세라지오)', addr: '경기 여주시 여양로 530', dist: 18.5, time: 24, note: '여주시 북부권 골프장', lat: 37.3385, lng: 127.6650 },
-      { id: 27, cat: '골프', region: '여주시', name: '360도CC', addr: '경기 여주시 강천면 부평로 609', dist: 25.2, time: 27, note: '여주시 동부권(강천면) 골프장', lat: 37.2435, lng: 127.7440 },
-      { id: 28, cat: '골프', region: '여주시', name: '오학파크골프장', addr: '경기 여주시 현암동 637-7', dist: 14.8, time: 18, note: '2025년 이용객 16.6만 명(여주 파크골프 전체 18.9만 명)', lat: 37.3045, lng: 127.6415 },
-      { id: 29, cat: '기타', region: '여주시', name: '여주도자세상', addr: '경기 여주시 신륵사길 7', dist: 13.9, time: 19, note: '도자기 판매·전시 시설. 관내 도예업체 92곳, 2026 축제 106.2만 명', lat: 37.2965, lng: 127.6525 },
-      { id: 30, cat: '기타', region: '이천시', name: '롯데프리미엄아울렛 이천점', addr: '경기 이천시 호법면 프리미엄아울렛로 177-74', dist: 23.3, time: 29, note: '규모 확인 불가 · 이천권 대형 아울렛', lat: 37.2415, lng: 127.4025 },
-      { id: 31, cat: '개발 호재', region: '여주시', name: '가남 일반산단 클러스터(신해리, 조성 중)', addr: '가남읍 신해리 일원(리 대표지번 기준 근사 위치)', dist: 1.9, time: 4, note: '271,663㎡, 2027.12 준공 목표, 고용 1,242명 예상(직선 약 1.1km)', lat: 37.2060, lng: 127.5585 },
-      { id: 32, cat: '개발 호재', region: '여주시', name: '가남역세권 도시개발(계획)', addr: '가남읍 태평리 452 일원', dist: 4.3, time: 6, note: '277,908㎡, 사업비 766억 원, 2029.12 구역지정 → 2034.12 준공 계획', lat: 37.1970, lng: 127.5495 },
-      { id: 33, cat: '개발 호재', region: '여주시', name: '태평지구 도시개발(완료)', addr: '가남읍 태평리 785-1 일원', dist: 3.6, time: 5, note: '59,317㎡, 465세대(단독58·공동407), 기반시설 완료(2024.1)', lat: 37.2005, lng: 127.5415 },
-      { id: 34, cat: '개발 호재', region: '여주시', name: '양귀리 초대형 물류센터(계획)', addr: '가남읍 양귀리 일대(리 대표지번 기준 근사 위치)', dist: 2.7, time: 6, note: '연면적 약 284,220㎡, 지하3~지상4층 2개동, 마스턴', lat: 37.2268, lng: 127.5815 },
-      { id: 35, cat: '개발 호재', region: '여주시', name: '가남하수처리장(증설 계획)', addr: '가남읍 일신로 166', dist: 0.9, time: 2, note: '4,000 → 7,700㎥/일(2025~2029) · 대상지 처리구역 포함 확인 필수', lat: 37.2075, lng: 127.5605 },
-      { id: 36, cat: '개발 호재', region: '용인시', name: '용인 반도체 클러스터(원삼면)', addr: '경기 용인시 처인구 원삼면 죽능리 1173', dist: 33.2, time: 39, note: 'SK하이닉스 1기 팹 2027.5 오픈 예정, 투자 31조 원(광역 서쪽)', lat: 37.1635, lng: 127.3260 },
-      { id: 37, cat: '교통', region: '여주시', name: '남여주TG (중부내륙)', addr: '경기 여주시 세종대왕면 광대리', dist: 5.5, time: 7, note: '대상지 최근접 고속도로 요금소 (중부내륙고속도로)', lat: 37.2494, lng: 127.5686 },
-      { id: 38, cat: '교통', region: '여주시', name: '여주TG (영동)', addr: '경기 여주시 점봉동 151', dist: 15.7, time: 17, note: '영동고속도로 진입 요금소', lat: 37.2555, lng: 127.6410 },
-      { id: 39, cat: '교통', region: '이천시', name: '이천TG (영동)', addr: '경기 이천시 대월면 사동리', dist: 17.5, time: 18, note: '영동고속도로 이천 방면 진입 요금소', lat: 37.2535, lng: 127.4560 },
-      { id: 40, cat: '교통', region: '충북 음성군', name: '감곡TG (중부내륙)', addr: '충북 음성군 감곡면 상우리 362-3', dist: 23.6, time: 21, note: '중부내륙고속도로 남부 진입 요금소', lat: 37.1190, lng: 127.6270 },
-      { id: 41, cat: '교통', region: '여주시', name: '서여주TG (중부내륙)', addr: '경기 여주시 세종대왕면 번도리', dist: 12.1, time: 13, note: '중부내륙고속도로 북부 진입 요금소', lat: 37.2925, lng: 127.5370 },
-      { id: 42, cat: '교통', region: '여주시', name: '가남역(중부내륙선)', addr: '경기 여주시 가남읍 설가로 820', dist: 4.6, time: 7, note: 'KTX-이음 하루 8편(판교 38~40분), 일평균 승하차 22명', lat: 37.1935, lng: 127.5545 },
-      { id: 43, cat: '교통', region: '여주시', name: '여주역(경강선)', addr: '경기 여주시 교동로 80', dist: 11.6, time: 16, note: '경강선 여주~원주 복선전철 2028.12 준공 목표', lat: 37.2830, lng: 127.6285 },
-      { id: 44, cat: '교통', region: '이천시', name: '부발역(경강선·중부내륙선)', addr: '경기 이천시 부발읍 신아로 87', dist: 12.5, time: 16, note: '경강선·중부내륙선 환승 거점역', lat: 37.2603, lng: 127.4907 }
-    ];
-
-    // -----------------------------------------------------------------------
-    // 3. EXCEL ARCHIVE DATASET (ALL 71 ROWS ACROSS 11 SECTIONS OF SHEET 1)
-    // -----------------------------------------------------------------------
-    const EXCEL_ARCHIVE = [
-      // 1. 기본 개요 (6 rows)
-      { id: 1, sec: '1. 기본 개요', cat: '소재지', item: '대상지 주소', content: '경기도 여주시 가남읍 가남로 34(삼군리 358-3)', src: '기초조사(2026.12)', note: '-', status: '정상' },
-      { id: 2, sec: '1. 기본 개요', cat: '이용 현황', item: '현재 이용 현황', content: '일부 공간 스튜디오 2046 연극 의상(플레임즈), LED 설비 보관', src: '현황조사(2026.12)', note: '-', status: '정상' },
-      { id: 3, sec: '1. 기본 개요', cat: '광역 교통망', item: '인접 도로·고속도로', content: '영동고속도로, 중부내륙고속도로(남여주·감곡IC), 3번 국도', src: '기초조사(2026.12)', note: '-', status: '정상' },
-      { id: 4, sec: '1. 기본 개요', cat: '핵심 배후 거점', item: '주요 배후 시설', content: 'SK하이닉스 이천캠퍼스(차량 20분), 여주 프리미엄 아울렛(차량 15분), 자유CC·금강CC·아리지CC·솔모로CC·남여주GC', src: '기초조사(2026.12)', note: '-', status: '정상' },
-      { id: 5, sec: '1. 기본 개요', cat: '입지 포지셔닝', item: '주중/주말 포지션', content: '주중: 산단·통근 직장인 / 주말: 골프·목장·아울렛 레저객', src: '기획분석(2026.12)', note: '체류형 경유 거점', status: '정상' },
-      { id: 6, sec: '1. 기본 개요', cat: '주요 개발 호재', item: '핵심 개발 호재 요약', content: '가남 일반산단 클러스터(신해리 27.2만㎡, 2027.12 목표), 가남역세권 도시개발(27.8만㎡, 2034.12 계획), GTX-D 여주 연결(국가철도망 계획안)', src: '보도·공시 종합', note: '산업·주거 접경지', status: '정상' },
-
-      // 2. 인구·고용·주거 (9 rows)
-      { id: 7, sec: '2. 인구·고용·주거', cat: '인구', item: '총 인구 수', content: '여주시 113,147명 / 가남읍 13,866명', src: '2026년 10월 기준', note: '여주시 전체 인구의 약 12.3% 차지', status: '정상' },
-      { id: 8, sec: '2. 인구·고용·주거', cat: '인구', item: '총 인구 증감률', content: '여주시 -0.9%(-1,020명) / 가남읍 -1.6%(-226명)', src: '전년 동월 대비', note: '태평지구(465세대) 입주 및 가남 신해 일반산단(2027년 준공) 영향으로 증가 예상', status: '정상' },
-      { id: 9, sec: '2. 인구·고용·주거', cat: '인구', item: '평균 연령', content: '여주시 50.6세(65세 이상 약 29.9%) / 가남읍 51.5세(60대 남성 약 11%)', src: '초고령사회', note: '지역 내 고령층을 위한 생활밀착형 편의시설(병의원·마트 등) 기본 수요 견고', status: '정상' },
-      { id: 10, sec: '2. 인구·고용·주거', cat: '가구', item: '1인 세대 비중', content: '여주시 45.34% / 가남읍 50.08%', src: '2026년 10월 기준', note: '1~2인 특화 주거·소형 F&B·편의시설 수요 유효', status: '정상' },
-      { id: 11, sec: '2. 인구·고용·주거', cat: '고용', item: '고용률 / 실업률', content: '여주시 63.8% / 1.7% (가남읍: 수도권 외곽 제조·물류·농업 기반, 타 시군 대비 낮은 실업률)', src: '2025년 하반기 기준', note: '안정적인 주중 근로자 배후 수요 보유', status: '정상' },
-      { id: 12, sec: '2. 인구·고용·주거', cat: '주거', item: '매매 평단가', content: '여주시 전체 평균 654만 원(역세권·신축 1,500만 원) / 가남읍 평균 317~575만 원', src: '시세조사', note: '여주역세권·신축과 가남읍 외곽 구축 간 가격 양극화 뚜렷', status: '정상' },
-      { id: 13, sec: '2. 인구·고용·주거', cat: '주거', item: '월세 시세', content: '여주시 구축 500~1,000/30~50만·신축 2,000/90~100만 / 가남읍 500~1,000/30~45만', src: '노후 단지 위주', note: '신축 공급 희소로 산단 조성 시 신축 기숙사형 주거·오피스텔 수요 예상', status: '정상' },
-      { id: 14, sec: '2. 인구·고용·주거', cat: '상권', item: '외식 인프라', content: '여주시 한식 약 1,323·카페 약 257·주점 약 168 / 가남읍 노후 일반 한식당·구도심 소형 카페 위주', src: '1차 조사', note: '외지 관광객·산단 직장인 체류·회식 공간 부족 → 룸 구비 대형 식당·카페·DT 니즈', status: '정상' },
-      { id: 15, sec: '2. 인구·고용·주거', cat: '상권', item: '여가 인프라', content: '여주시 골프장 약 20여 개소·캠핑장 다수 / 가남읍 대형 골프장 밀집 및 레저 경유지', src: '기초조사', note: '라운딩 전후 거점 부족, 광역 레저 동선 경유 상권 부족', status: '정상' },
-
-      // 3. 주중·주말 수요 (2 rows)
-      { id: 16, sec: '3. 주중·주말 수요', cat: '주중', item: '주중 유동·피크·요구시설', content: '가남 정주 1.38만·하이닉스 출퇴근·제조업체 임직원 | 피크: 07~09, 11:30~13:30, 17:30~19:30 | 빠른 회전(30~90분)', src: '수요분석', note: '요구시설: 드라이브스루, 점심특선·깔끔한 회식 식당, 1인 주거·생활편의', status: '정상' },
-      { id: 17, sec: '3. 주중·주말 수요', cat: '주말·공휴일', item: '주말 유동·피크·요구시설', content: '아울렛·반경 10km 골프장·목장·테르메덴·루덴시아 | 피크: 11~17시, 골프 06~08·13~16시 | 체류 1~2시간+', src: '수요분석', note: '요구시설: 대형 주차장(필수), 대형 베이커리·브런치, 4~8인 룸 한식, 야외정원·키즈', status: '정상' },
-
-      // 4. 상권·업종 (6 rows)
-      { id: 18, sec: '4. 상권·업종', cat: '여주시', item: '상권 규모', content: '상권 27곳, 생활밀접업종 5,187개(음식 2,043·소매 1,739·서비스 1,405). 개업 715·폐업 626', src: '경기도시장상권진흥원(2023)', note: '-', status: '정상' },
-      { id: 19, sec: '4. 상권·업종', cat: '가남읍', item: '점포 수 · 개폐업', content: '생활밀접업종 652개. 개업/폐업 2021년 85/62, 2022년 90/71, 2023년 94/83. 유동인구 ha당 10명', src: '경기도시장상권진흥원(2023)', note: '개업이 폐업보다 많으나 폐업 건수가 3년 연속 늘어남', status: '정상' },
-      { id: 20, sec: '4. 상권·업종', cat: '가남읍', item: '음식점 구성', content: '가남읍 음식점 349곳(한식 186·카페 29). 여주시 2,395곳(한식 1,189·카페 249)', src: '업소 집계 사이트(유닛바로, 2026.12.6)', note: '1차 조사 수치(한식 약 1,323·카페 약 257)와 상이. 집계 기준·시점 차이 추정', status: '확인 필요' },
-      { id: 21, sec: '4. 상권·업종', cat: '가남읍', item: '중심상권 성격', content: '중심상권은 태평리. 주고객 20~40대 직장인. 의류 등은 이천·장호원으로 유출', src: '여주시사', note: '작성 연도 오래된 자료 가능성. 대상지에서 태평리 중심까지 도로 3.3km', status: '확인 필요' },
-      { id: 22, sec: '4. 상권·업종', cat: '대상지 인근', item: '삼군리 등록 업소(105곳)', content: '한식 18, 제조업 11, 건설·건축 9, 카페 6 등', src: '카카오맵 검색(2026.12.18)', note: '지도 서비스 등록 기준이라 폐업·미등록 업소 오차 가능', status: '확인 필요' },
-      { id: 23, sec: '4. 상권·업종', cat: '대상지 인근', item: '반경 500m 업소', content: '등록 업소 52곳 중 음식점 21곳(한식 14·카페 4), 편의점 2곳. 카페: 카페오름, 수이커피, 카페도토리, 좋은아침페스츄리 여주가남점', src: '카카오맵 검색(2026.12.18)', note: '삼군사거리 주변 근로자 한식당 밀집. 대형 카페·룸 식당 유무 현장 확인 필요', status: '확인 필요' },
-
-      // 5. 개발 호재 (11 rows)
-      { id: 24, sec: '5. 개발 호재', cat: '산업단지', item: '가남 일반산단 클러스터(신해리)', content: '271,663㎡(약 8.2만 평), 5개 지구, 사업비 679억 원, 반도체 소부장. 2027.12 준공 목표. 예상 고용 1,242명(직접 859·간접 383)', src: '경기도 보도자료(2025.7) · 고시', note: '대상지에서 직선 약 1.1km(근사). 준공 시점은 목표치', status: '정상' },
-      { id: 25, sec: '5. 개발 호재', cat: '산업단지', item: '가남 산단 분양 계획', content: '분양가 3.3㎡당 240여만 원 계획, 20개 이상 기업 유치 추진, "하이닉스 12분 거리" 소개', src: '경인일보(2026.10.14)', note: '중개사 블로그는 2028년 준공 표기', status: '정상' },
-      { id: 26, sec: '5. 개발 호재', cat: '산업단지', item: '가남 신해6 일반산단', content: '계획 수립 단계. 2026년 말 국토부 지정계획 심의 목표. 에스앤에스 1만 6,500㎡·450억 원 투자(2026~2032)', src: '뉴스1(2026.4) · 글로벌이코노믹', note: '-', status: '정상' },
-      { id: 27, sec: '5. 개발 호재', cat: '도시개발', item: '가남역세권 도시개발', content: '태평리 452 일원 277,908㎡, 사업비 766억 원, 시행 여주시. 2029.12 구역지정 → 2034.12 준공 계획', src: '지방재정 공시자료(2026.8)', note: '구역지정 전 단계. 일정 변동 가능성 있음', status: '확인 필요' },
-      { id: 28, sec: '5. 개발 호재', cat: '도시개발', item: '태평지구', content: '59,317㎡, 사업비 189억 원, 계획인구 1,208명·465세대(단독 58·공동 407). 2024.1 기반시설 완료', src: '뉴시스(2024.1.3) · 중도일보', note: '공동주택 착공·입주 시점은 확인 불가', status: '확인 필요' },
-      { id: 29, sec: '5. 개발 호재', cat: '물류', item: '양귀리 초대형 물류센터', content: '연면적 약 284,220㎡, 지하 3층~지상 4층 2개 동, 자산관리회사 마스턴', src: '머니투데이(2026.1.21)', note: '착공·준공 일정과 정확한 지번은 확인 불가', status: '확인 필요' },
-      { id: 30, sec: '5. 개발 호재', cat: '기반시설', item: '가남공공하수처리시설 증설', content: '신해리 98, 처리용량 4,000 → 7,700㎥/일, 2025~2029년', src: '여주시의회 회의 부록', note: '삼군리(대상지) 처리구역 포함 여부 확인 불가 → 여주시 하수과 문의 필수(정화조 30인용 해소 직결)', status: '확인 필요' },
-      { id: 31, sec: '5. 개발 호재', cat: '철도', item: 'GTX-D 여주 연결', content: '제5차 국가철도망 구축계획안에 반영', src: '연합뉴스(2026.12.4) · 아이뉴스24', note: '-', status: '정상' },
-      { id: 32, sec: '5. 개발 호재', cat: '철도', item: '경강선 여주~원주 복선전철', content: '22.171km, 사업비 1조 934억 원, 2028년 12월 준공 목표', src: '강원일보(2026.12.15)', note: '대상지 최근접 역은 가남역(중부내륙선)', status: '정상' },
-      { id: 33, sec: '5. 개발 호재', cat: '도로', item: '지방도 333호선 확포장', content: '가남111정거장 진입도로 확포장(태평리), 공사기간 ~2026.12.31', src: '공사 공고 게시글', note: '-', status: '정상' },
-      { id: 34, sec: '5. 개발 호재', cat: '광역 산업', item: '용인 반도체 클러스터(원삼면)', content: 'SK하이닉스 1기 팹 2027년 5월 오픈 예정, 투자 31조 원', src: '뉴스핌(2026.11.10)', note: '도로 약 33km·차량 약 39분(추정). 가남 일대 협력사 수요 연계 근거 부족', status: '확인 필요' },
-
-      // 6. 토지·인허가 (5 rows)
-      { id: 35, sec: '6. 토지·인허가', cat: '토지', item: '지번 · 지목 · 면적', content: '삼군리 358-3, 공장용지, 2,311㎡', src: '토지이음(2026.12.18)', note: '2,311㎡ ≒ 699평으로 1차 보고서 대지면적과 일치', status: '정상' },
-      { id: 36, sec: '6. 토지·인허가', cat: '용도지역', item: '용도지역 · 지구', content: '계획관리지역, 성장관리계획구역(일반형), 소로1류(폭 10~12m) 접합', src: '토지이음(2026.12.18)', note: '계획관리지역: 비도시지역 관리지역 중 개발 허용 폭이 가장 넓음', status: '정상' },
-      { id: 37, sec: '6. 토지·인허가', cat: '규제', item: '다른 법령 규제', content: '가축사육제한구역, 배출시설설치제한지역(물환경보전법), 자연보전권역(수도권정비계획법)', src: '토지이음(2026.12.18) · 서울신문', note: '배출시설설치제한지역: 카페·음식점 등 오수 업종은 정화조 용량·하수관로 연결 별도 확인 필요', status: '확인 필요' },
-      { id: 38, sec: '6. 토지·인허가', cat: '밀도', item: '건폐율 · 용적률', content: '계획관리지역 건폐율 40%·용적률 100% 이하. 성장관리계획 수립 지역은 50%·125% 이하', src: '여주시 도시계획 조례(2026.9.28 시행)', note: '-', status: '정상' },
-      { id: 39, sec: '6. 토지·인허가', cat: '가격', item: '개별공시지가', content: '확인 불가', src: '토지이음', note: '조회 화면에서 값 추출 불가 → 부동산공시가격알리미 직접 조회 필요', status: '확인 불가' },
-
-      // 7. 교통·접근성 (6 rows)
-      { id: 40, sec: '7. 교통·접근성', cat: '고속도로', item: '최근접 요금소', content: '남여주TG 5.5km·7분 / 서여주TG 12.1km·13분 / 여주TG 15.7km·17분 / 이천TG 17.5km·18분 / 감곡TG 23.6km·21분', src: 'OSRM 경로계산(2026.12.18)', note: '추정치이며 실시간 교통 미반영. 실제 주행 확인 필요', status: '확인 필요' },
-      { id: 41, sec: '7. 교통·접근성', cat: '철도', item: '가남역(중부내륙선)', content: '도로 4.6km·약 7분. KTX-이음 하루 8편, 판교까지 38~40분. 일평균 승하차 22명', src: 'K-Rail Tracker · K-Raildex', note: '집계 사이트 수치로 코레일 공식 통계 대조 필요. 현재 철도 유입 수요 작음', status: '확인 필요' },
-      { id: 42, sec: '7. 교통·접근성', cat: '철도', item: '여주역 · 부발역', content: '여주역(경강선) 도로 11.6km·약 16분 / 부발역(경강선·중부내륙선) 12.5km·약 16분', src: 'OSRM 경로계산(2026.12.18)', note: '-', status: '정상' },
-      { id: 43, sec: '7. 교통·접근성', cat: '교통량', item: '국도 3호선 가남읍 지점', content: '상시조사 지점(0328-02) 일 교통량 10,693~19,221대(12월 24~31일 구간)', src: '경기도 교통DB(연도 미기재)', note: '조사 연도 미표기 확인 필요. 대상지 앞 가남로(지방도) 교통량은 확인 불가', status: '확인 필요' },
-      { id: 44, sec: '7. 교통·접근성', cat: '교통량', item: 'IC별 진출입 교통량', content: '확인 불가', src: '공공데이터포털(원자료)', note: '원자료 파일 내려받아 남여주·여주·이천 영업소별 직접 집계 필요', status: '확인 불가' },
-      { id: 45, sec: '7. 교통·접근성', cat: '접근', item: '대상지 앞 도로 · 교차로', content: '소로1류(폭 10~12m) 접합. 삼군사거리까지 직선 약 0.32km', src: '토지이음(2026.12.18) · 카카오맵', note: '대형 차량 진출입, 주차 가능 대수는 현장 확인 필요', status: '확인 필요' },
-
-      // 8. 산업·고용 배후 (5 rows)
-      { id: 46, sec: '8. 산업·고용 배후', cat: '여주시', item: '사업체 · 종사자', content: '사업체 18,780개·종사자 59,946명. 이 중 제조업 1,595개·9,344명', src: '여주시청 통계(2022)', note: '-', status: '정상' },
-      { id: 47, sec: '8. 산업·고용 배후', cat: '가남읍', item: '종사자 수', content: '9,609명', src: '상권 집계 사이트(SG-ON, 2024)', note: '집계 사이트 수치로 통계청 전국사업체조사 원자료 대조 필요', status: '확인 필요' },
-      { id: 48, sec: '8. 산업·고용 배후', cat: '가남읍', item: '주요 공장 종업원', content: '에이스침대 158명, 에스앤에스 110명, 디엠에스 79명 등', src: '공공데이터포털(공장등록현황)', note: '파일 기준일 확인 필요. 반경 3km 내 에이스침대·벽산·비씨월드제약·KCC글라스 위치', status: '확인 필요' },
-      { id: 49, sec: '8. 산업·고용 배후', cat: '가남읍', item: '물류창고', content: '무신사로지스틱스 75,824㎡, LX판토스 10,557㎡ 등 등록', src: '국가물류통합정보센터', note: '무신사 여주3물류센터 도로 2.7km. 상주 인원은 확인 불가', status: '확인 필요' },
-      { id: 50, sec: '8. 산업·고용 배후', cat: '이천', item: 'SK하이닉스 이천캠퍼스', content: '근무 인원 약 2만 명', src: '개인 블로그(2026.2 보도 인용)', note: '공식 자료 미확인(근거 부족). 대상지에서 도로 12.0km·약 17분(추정)', status: '확인 필요' },
-
-      // 9. 관광·레저 (8 rows)
-      { id: 51, sec: '9. 관광·레저', cat: '쇼핑', item: '여주 프리미엄 아울렛', content: '연 방문객 1,000만 명(2024년 첫 돌파). 영업면적 5.34만㎡, 2027년까지 1만㎡ 확장 계획', src: '매일경제(2024) · 경향신문', note: '대상지에서 도로 8.9km·약 14분(추정)', status: '정상' },
-      { id: 52, sec: '9. 관광·레저', cat: '관광 전체', item: '여주시 관광객 · 정책', content: '2025년 관광객 600만 명. 남한강 출렁다리 누적 200만 명 초과(2025.12.29). 2027 "관광 확산의 해" 41개 과제·500억 목표', src: '아주경제(2026.12.11) · 네이트뉴스', note: '-', status: '정상' },
-      { id: 53, sec: '9. 관광·레저', cat: '도자', item: '여주도자기축제 · 도예업체', content: '2026년 축제 방문객 106.2만 명. 관내 도예업체 92곳', src: '아시아경제(2026.5.13)', note: '업체별 재고 규모는 확인 불가', status: '확인 필요' },
-      { id: 54, sec: '9. 관광·레저', cat: '골프', item: '골프장 수 · 내장객', content: '골프장 20개, 연 내장객 200만 명 이상(2023년). 골프장 상생 바우처 1인 1만 원', src: '뉴시스(2024.7.25)', note: '대상지 도로 10km 안에 8곳 위치', status: '정상' },
-      { id: 55, sec: '9. 관광·레저', cat: '골프', item: '파크골프', content: '2025년 이용객 18.9만 명, 이 중 오학파크골프장 16.6만 명', src: '경인일보(2025)', note: '오학파크골프장은 대상지에서 도로 14.8km', status: '정상' },
-      { id: 56, sec: '9. 관광·레저', cat: '스파', item: '이천 테르메덴', content: '2025년 방문객 423,495명', src: '관광 집계 사이트(spotts, 2025)', note: '비고에 "25년 약 연 28만 명 방문" 기재 — 수치 상충 확인 필요', status: '확인 필요' },
-      { id: 57, sec: '9. 관광·레저', cat: '체험', item: '은아목장 · 주주팜 · 여주곤충박물관', content: '은아목장(가남읍 금당5길 139) 운영 중. 주주팜·여주곤충박물관 지도 등록 확인', src: '은아목장 홈페이지(2026.12.18) · 카카오맵', note: '-', status: '정상' },
-      { id: 58, sec: '9. 관광·레저', cat: '테마', item: '루덴시아', content: '산북면 금품1로 177, 운영 중', src: '루덴시아 홈페이지(2026.12.18)', note: '대상지에서 도로 35.1km·약 37분(추정)', status: '정상' },
-
-      // 10. 부동산 시세 (8 rows)
-      { id: 59, sec: '10. 부동산 시세', cat: '대상지', item: '매각 희망가 평당가(2025 인하가)', content: '10억 원 ÷ 699평 = 평당 약 143만 원', src: '1차 보고서(성현주, 2026.12)', note: '토지·건물 일괄 가격. 10억 원 인하 후에도 매각 불발', status: '정상' },
-      { id: 60, sec: '10. 부동산 시세', cat: '대상지', item: '매각 희망가 평당가(인하 검토가)', content: '8억 원 ÷ 699평 = 평당 약 114만 원', src: '1차 보고서(성현주, 2026.12)', note: '3안 ⓑ 현 상태 8억 원 인하 후 매수자 대기', status: '정상' },
-      { id: 61, sec: '10. 부동산 시세', cat: '토지 실거래', item: '가남읍 · 삼군리 실거래', content: '가남읍 대지 평당 50만 원, 밭·논 22만 원, 임야 39만 원. 삼군리 밭·논 72만 원', src: '땅지도(최근 12개월)', note: '공장용지 실거래 사례는 확인 불가 → 국토부 실거래가 공개시스템 직접 조회 필요', status: '확인 불가' },
-      { id: 62, sec: '10. 부동산 시세', cat: '매물 호가', item: '본두리 공장·창고', content: '대지 4,379㎡(1,324.6평)·건물 326㎡, 9억 원, 계획관리지역', src: '당근부동산(게시일 미기재)', note: '대지 기준 평당 약 68만 원. 건물 비중이 작아 단순 비교 어려움', status: '확인 필요' },
-      { id: 63, sec: '10. 부동산 시세', cat: '매물 호가', item: '신해리 토지', content: '26,172.89㎡, 63.3억 원, 평당 80만 원(농림지역)', src: '토지 매물 사이트', note: '용도지역이 달라 참고용', status: '정상' },
-      { id: 64, sec: '10. 부동산 시세', cat: '매물 호가', item: '양귀리 창고 매매', content: '평당 344만 원', src: '중개사 블로그', note: '호가. 면적 기준(대지/건물) 원문 확인 필요', status: '확인 필요' },
-      { id: 65, sec: '10. 부동산 시세', cat: '임대', item: '가남읍 창고 임대료', content: '평당 월 2.8만~3.2만 원', src: '중개사 블로그 ①②(2025~2026)', note: '2안(수장고) 평당 2.0만 원 가정과 비교 가능하나 건물 누수 차이 감안 필요', status: '정상' },
-      { id: 66, sec: '10. 부동산 시세', cat: '분양', item: '가남 산단 클러스터 분양가', content: '3.3㎡당 240여만 원 계획', src: '경인일보(2026.10.14)', note: '조성 완료된 산업용지 가격으로 참고용', status: '정상' },
-
-      // 11. 행정·정책 (5 rows)
-      { id: 67, sec: '11. 행정·정책', cat: '도시계획', item: '2035 여주 도시기본계획', content: '계획인구 13.2만 명, 4개 생활권(여주능서·가남·북내·대신)', src: '경기도 고시·공고', note: '가남 생활권의 세부 발전 방향은 원문 확인 필요', status: '확인 필요' },
-      { id: 68, sec: '11. 행정·정책', cat: '수도권 규제', item: '자연보전권역', content: '여주시 전역이 자연보전권역', src: '서울신문', note: '한강 수질 보전 목적 대규모 개발·공장 신증설 제한. 대상지 실무 제한 여부 확인 필요', status: '확인 필요' },
-      { id: 69, sec: '11. 행정·정책', cat: '관광 정책', item: '2027 관광 확산의 해', content: '41개 과제, 추가 소비 500억 원 목표, 아울렛 공동 프로모션', src: '아주경제(2026.12.11)', note: '민간 시설 대상 지원사업 유무는 확인 불가', status: '확인 필요' },
-      { id: 70, sec: '11. 행정·정책', cat: '지원 사업', item: '골프장 상생 바우처', content: '골프장 이용객 1인 1만 원 지역 바우처', src: '뉴시스(2024.7.25)', note: '2026~2027년 계속 시행 여부, 사용처 가맹 조건 확인 불가', status: '확인 필요' },
-      { id: 71, sec: '11. 행정·정책', cat: '지원 사업', item: '유휴시설 활용 · 도자 관련 보조사업', content: '확인 불가', src: '-', note: '해당 공고 미확인 → 여주시 기업지원과·여주세종문화관광재단 문의 필요', status: '확인 불가' }
+      { id: 1, cat: '주중 수요원', region: '이천시', name: 'SK하이닉스 이천캠퍼스', addr: '경기 이천시 부발읍 경충대로 2091', dist: 12.0, time: 17, note: '근무 인원 약 2만 명(블로그 보도 인용, 공식 확인 불가)', lat: 37.25298, lng: 127.48069 },
+      { id: 2, cat: '주중 수요원', region: '여주시', name: 'KCC글라스 여주공장', addr: '경기 여주시 가남읍 여주남로 541', dist: 5.7, time: 9, note: '규모 확인 불가 · 대상지 인근 대형 제조 거점', lat: 37.24422, lng: 127.59379 },
+      { id: 3, cat: '주중 수요원', region: '여주시', name: '에이스침대 여주공장', addr: '경기 여주시 가남읍 헌바디길 23-13', dist: 4.6, time: 7, note: '종업원 158명(공장등록 현황)', lat: 37.22317, lng: 127.52921 },
+      { id: 4, cat: '주중 수요원', region: '여주시', name: '무신사로지스틱스 여주3물류센터', addr: '경기 여주시 가남읍 본두1길 17-50', dist: 2.7, time: 4, note: '무신사로지스틱스 등록 창고 75,824㎡(센터별 구분 확인 필요)', lat: 37.23018, lng: 127.57681 },
+      { id: 5, cat: '주중 수요원', region: '여주시', name: '벽산 여주공장', addr: '경기 여주시 가남읍 경충대로 1418', dist: 3.0, time: 5, note: '규모 확인 불가 · 대상지 반경 3km 내 공장', lat: 37.21603, lng: 127.54173 },
+      { id: 6, cat: '주중 수요원', region: '여주시', name: '비씨월드제약 여주공장', addr: '경기 여주시 가남읍 여주남로 872-23', dist: 1.4, time: 2, note: '규모 확인 불가 · 대상지 최근접 제약 공장', lat: 37.22954, lng: 127.56316 },
+      { id: 7, cat: '주중 수요원', region: '여주시', name: '가남읍 중심상권(행정복지센터)', addr: '경기 여주시 가남읍 태평중앙1길 20', dist: 3.3, time: 4, note: '가남읍 생활밀접업종 652개(2023), 중심상권은 태평리', lat: 37.20180, lng: 127.54516 },
+      { id: 8, cat: '주말 수요원', region: '여주시', name: '여주 프리미엄 아울렛', addr: '경기 여주시 명품로 360', dist: 8.9, time: 14, note: '연 1,000만 명(2024 첫 돌파), 영업면적 5.34만㎡(2027년 +1만㎡ 확장)', lat: 37.24139, lng: 127.61220 },
+      { id: 9, cat: '주말 수요원', region: '여주시', name: '은아목장', addr: '경기 여주시 가남읍 금당5길 139', dist: 9.5, time: 18, note: '운영 중(가족 체험 목장) · 방문객 수 확인 불가', lat: 37.21252, lng: 127.61984 },
+      { id: 10, cat: '주말 수요원', region: '여주시', name: '여주곤충박물관', addr: '경기 여주시 명성로 114-146', dist: 14.3, time: 21, note: '방문객 수 확인 불가 · 가족 체험 시설', lat: 37.25956, lng: 127.66335 },
+      { id: 11, cat: '주말 수요원', region: '여주시', name: '주주팜', addr: '경기 여주시 점동면 가남로 1126-1', dist: 11.1, time: 13, note: '방문객 수 확인 불가 · 체험 농장', lat: 37.20202, lng: 127.65609 },
+      { id: 12, cat: '주말 수요원', region: '이천시', name: '테르메덴', addr: '경기 이천시 모가면 사실로 984', dist: 16.8, time: 20, note: '2025년 방문객 423,495명(비고: 25년 약 28만 명 수치 상충)', lat: 37.19507, lng: 127.44597 },
+      { id: 13, cat: '주말 수요원', region: '이천시', name: '시몬스 테라스', addr: '경기 이천시 모가면 사실로 988', dist: 16.6, time: 20, note: '방문객 수 확인 불가 · 테르메덴 인접 복합문화공간', lat: 37.19765, lng: 127.44626 },
+      { id: 14, cat: '주말 수요원', region: '여주시', name: '루덴시아', addr: '경기 여주시 산북면 금품1로 177', dist: 35.1, time: 37, note: '운영 중(유럽풍 테마파크) · 방문객 수 확인 불가', lat: 37.40160, lng: 127.46144 },
+      { id: 15, cat: '주말 수요원', region: '여주시', name: '남한강 출렁다리·신륵사 관광지', addr: '경기 여주시 천송동 575', dist: 13.8, time: 19, note: '출렁다리 누적 200만 명 초과(2025.12.29 기준)', lat: 37.29822, lng: 127.65298 },
+      { id: 16, cat: '주말 수요원', region: '여주시', name: '세종대왕릉(영릉)', addr: '경기 여주시 세종대왕면 영릉로 269-50', dist: 13.1, time: 18, note: '방문객 수 확인 불가 · 여주 대표 역사 관광지', lat: 37.30807, lng: 127.60294 },
+      { id: 17, cat: '골프', region: '여주시', name: '자유CC', addr: '경기 여주시 가남읍 자유그린길 69', dist: 3.1, time: 8, note: '골프장 20개·연 200만 명 이상(여주시 전체, 2023) · 최근접 골프장', lat: 37.20856, lng: 127.57173 },
+      { id: 18, cat: '골프', region: '여주시', name: '트리니티클럽', addr: '경기 여주시 가남읍 가남로 320-21', dist: 4.2, time: 10, note: '대상지 10km 이내 주요 회원제 골프장', lat: 37.20470, lng: 127.57570 },
+      { id: 19, cat: '골프', region: '여주시', name: '아리지CC', addr: '경기 여주시 가남읍 아리지그린길 68', dist: 4.1, time: 9, note: '대상지 10km 이내 주요 대중제 골프장', lat: 37.21413, lng: 127.59532 },
+      { id: 20, cat: '골프', region: '여주시', name: '솔모로CC', addr: '경기 여주시 가남읍 솔모로그린길 171', dist: 6.6, time: 11, note: '대상지 10km 이내 주요 골프장', lat: 37.19152, lng: 127.58023 },
+      { id: 21, cat: '골프', region: '여주시', name: '금강CC', addr: '경기 여주시 가남읍 금강그린길 84', dist: 5.6, time: 8, note: '대상지 10km 이내 주요 골프장', lat: 37.24309, lng: 127.60203 },
+      { id: 22, cat: '골프', region: '여주시', name: '남여주GC', addr: '경기 여주시 가여로 532', dist: 7.5, time: 13, note: '대상지 10km 이내 주요 대중제 골프장', lat: 37.22696, lng: 127.62746 },
+      { id: 23, cat: '골프', region: '여주시', name: '동여주CC(체력단련장)', addr: '경기 여주시 가남읍 그랜드그린길 107', dist: 5.8, time: 10, note: '대상지 10km 이내 주요 골프장', lat: 37.21781, lng: 127.61685 },
+      { id: 24, cat: '골프', region: '여주시', name: '해슬리나인브릿지', addr: '경기 여주시 명품1로 76', dist: 8.3, time: 15, note: '대상지 10km 이내 하이엔드 골프장(아울렛 인접)', lat: 37.25073, lng: 127.61764 },
+      { id: 25, cat: '골프', region: '여주시', name: '빅토리아GC', addr: '경기 여주시 가남읍 송삼로 191', dist: 10.9, time: 15, note: '가남읍 남부권 골프장', lat: 37.18082, lng: 127.63100 },
+      { id: 26, cat: '골프', region: '여주시', name: '더시에나 벨루토(구 세라지오)', addr: '경기 여주시 여양로 530', dist: 18.5, time: 24, note: '여주시 북부권 골프장', lat: 37.32903, lng: 127.65609 },
+      { id: 27, cat: '골프', region: '여주시', name: '360도CC', addr: '경기 여주시 강천면 부평로 609', dist: 25.2, time: 27, note: '여주시 동부권(강천면) 골프장', lat: 37.30238, lng: 127.73946 },
+      { id: 28, cat: '골프', region: '여주시', name: '오학파크골프장', addr: '경기 여주시 현암동 637-7', dist: 14.8, time: 18, note: '2025년 이용객 16.6만 명(여주 파크골프 전체 18.9만 명)', lat: 37.31349, lng: 127.62819 },
+      { id: 29, cat: '기타', region: '여주시', name: '여주도자세상', addr: '경기 여주시 신륵사길 7', dist: 13.9, time: 19, note: '도자기 판매·전시 시설. 관내 도예업체 92곳, 2026 축제 106.2만 명', lat: 37.30014, lng: 127.65455 },
+      { id: 30, cat: '기타', region: '이천시', name: '롯데프리미엄아울렛 이천점', addr: '경기 이천시 호법면 프리미엄아울렛로 177-74', dist: 23.3, time: 29, note: '규모 확인 불가 · 이천권 대형 아울렛', lat: 37.24236, lng: 127.40048 },
+      { id: 31, cat: '개발 호재', region: '여주시', name: '가남 일반산단 클러스터(신해리, 조성 중)', addr: '가남읍 신해리 일원(산단계획 고시 5개 지구 대표지번의 중심, 근사 위치)', dist: 1.9, time: 4, note: '271,663㎡, 2027.12 준공 목표, 고용 1,242명 예상(직선 약 1.1km)', lat: 37.22172, lng: 127.54057 },
+      { id: 32, cat: '개발 호재', region: '여주시', name: '가남역세권 도시개발(계획)', addr: '가남읍 태평리 452 일원', dist: 4.3, time: 6, note: '277,908㎡, 사업비 766억 원, 2029.12 구역지정 → 2034.12 준공 계획', lat: 37.19976, lng: 127.53894 },
+      { id: 33, cat: '개발 호재', region: '여주시', name: '태평지구 도시개발(완료)', addr: '가남읍 태평리 785-1 일원', dist: 3.6, time: 5, note: '59,317㎡, 465세대(단독58·공동407), 기반시설 완료(2024.1)', lat: 37.20361, lng: 127.54196 },
+      { id: 34, cat: '개발 호재', region: '여주시', name: '양귀리 초대형 물류센터(계획)', addr: '가남읍 양귀리 576-9 일원(보도 기준 근사 위치)', dist: 2.7, time: 6, note: '연면적 약 284,220㎡, 지하3~지상4층 2개동, 마스턴', lat: 37.19772, lng: 127.57914 },
+      { id: 35, cat: '개발 호재', region: '여주시', name: '가남하수처리장(증설 계획)', addr: '가남읍 일신로 166', dist: 0.9, time: 2, note: '4,000 → 7,700㎥/일(2025~2029) · 대상지 처리구역 포함 확인 필수', lat: 37.22085, lng: 127.55191 },
+      { id: 36, cat: '개발 호재', region: '용인시', name: '용인 반도체 클러스터(원삼면)', addr: '경기 용인시 처인구 원삼면 죽능리 1173', dist: 33.2, time: 39, note: 'SK하이닉스 1기 팹 2027.5 오픈 예정, 투자 31조 원(광역 서쪽)', lat: 37.14721, lng: 127.30880 },
+      { id: 37, cat: '교통', region: '여주시', name: '남여주TG (중부내륙)', addr: '경기 여주시 세종대왕면 광대리', dist: 5.5, time: 7, note: '대상지 최근접 고속도로 요금소 (중부내륙고속도로)', lat: 37.25137, lng: 127.59264 },
+      { id: 38, cat: '교통', region: '여주시', name: '여주TG (영동)', addr: '경기 여주시 점봉동 151', dist: 15.7, time: 17, note: '영동고속도로 진입 요금소', lat: 37.25422, lng: 127.65020 },
+      { id: 39, cat: '교통', region: '이천시', name: '이천TG (영동)', addr: '경기 이천시 대월면 사동리', dist: 17.5, time: 18, note: '영동고속도로 이천 방면 진입 요금소', lat: 37.25117, lng: 127.49447 },
+      { id: 40, cat: '교통', region: '충북 음성군', name: '감곡TG (중부내륙)', addr: '충북 음성군 감곡면 상우리 362-3', dist: 23.6, time: 21, note: '중부내륙고속도로 남부 진입 요금소', lat: 37.12065, lng: 127.66611 },
+      { id: 41, cat: '교통', region: '여주시', name: '서여주TG (중부내륙)', addr: '경기 여주시 세종대왕면 번도리', dist: 12.1, time: 13, note: '중부내륙고속도로 북부 진입 요금소', lat: 37.30172, lng: 127.58630 },
+      { id: 42, cat: '교통', region: '여주시', name: '가남역(중부내륙선)', addr: '경기 여주시 가남읍 설가로 820', dist: 4.6, time: 7, note: 'KTX-이음 하루 8편(판교 38~40분), 일평균 승하차 22명', lat: 37.19779, lng: 127.53555 },
+      { id: 43, cat: '교통', region: '여주시', name: '여주역(경강선)', addr: '경기 여주시 교동로 80', dist: 11.6, time: 16, note: '경강선 여주~원주 복선전철 2028.12 준공 목표', lat: 37.28286, lng: 127.62853 },
+      { id: 44, cat: '교통', region: '이천시', name: '부발역(경강선·중부내륙선)', addr: '경기 이천시 부발읍 신아로 87', dist: 12.5, time: 16, note: '경강선·중부내륙선 환승 거점역', lat: 37.25985, lng: 127.49047 }
     ];
 
     // -----------------------------------------------------------------------
@@ -1628,7 +1470,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // 9. LEAFLET INTERACTIVE MAP (OSM + ESRI STREET + ESRI SATELLITE)
+    // 9. LEAFLET INTERACTIVE MAP (OSM + ESRI STREET + ESRI SATELLITE, OVER-ZOOM SAFE)
     // -----------------------------------------------------------------------
     function initLeafletMap() {
       try {
@@ -1636,10 +1478,12 @@
         const mapEl = document.getElementById('leafletMap');
         if (!mapEl) return;
 
-        leafletMap = L.map('leafletMap', { zoomControl: true }).setView(TARGET_COORDS, 12);
+        leafletMap = L.map('leafletMap', { zoomControl: true, minZoom: 8, maxZoom: MAP_MAX_ZOOM }).setView(TARGET_COORDS, 12);
 
-        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
+        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: MAP_MAX_ZOOM,
+          maxNativeZoom: BASEMAP_NATIVE_MAX.osm,
+          referrerPolicy: 'strict-origin-when-cross-origin',
           attribution: '&copy; OpenStreetMap contributors'
         });
         osmLayer.on('tileerror', () => {
@@ -1650,12 +1494,14 @@
         });
 
         const esriStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-          maxZoom: 19,
+          maxZoom: MAP_MAX_ZOOM,
+          maxNativeZoom: BASEMAP_NATIVE_MAX.esriStreet,
           attribution: 'Tiles &copy; Esri'
         });
 
         const esriSatelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          maxZoom: 19,
+          maxZoom: MAP_MAX_ZOOM,
+          maxNativeZoom: BASEMAP_NATIVE_MAX.esriSatellite,
           attribution: 'Tiles &copy; Esri'
         });
 
@@ -1664,7 +1510,13 @@
           esriStreet: esriStreetLayer,
           esriSatellite: esriSatelliteLayer
         };
-        basemapLayers.osm.addTo(leafletMap);
+        leafletMap.on('zoomend', updateBasemapZoomHint);
+
+        // 기본 지도: 상세 단계(19)까지 제공되는 OSM. OSM이 차단되는 환경이면 Esri 도로지도로 대체.
+        probeOsmTiles().then(ok => {
+          if (activeBasemapKey) return; // 사용자가 먼저 지도를 고른 경우 유지
+          switchBasemap(ok ? 'osm' : 'esriStreet');
+        });
 
         // Isochrone Reference Circles (5km ≈ 10m, 12km ≈ 20m, 22km ≈ 30m)
         circlesLayer = L.layerGroup().addTo(leafletMap);
@@ -1704,6 +1556,28 @@
       }
     }
 
+    // OSM 타일 서버는 정책 위반 요청에 '차단 안내' 이미지를 정상 응답(200)으로 돌려주므로
+    // 지도에 올리기 전에 한 장을 미리 받아 차단 여부를 확인한다.
+    function probeOsmTiles() {
+      return new Promise(resolve => {
+        let done = false;
+        const finish = ok => { if (!done) { done = true; resolve(ok); } };
+        setTimeout(() => finish(false), 4000);
+        try {
+          fetch('https://tile.openstreetmap.org/12/3499/1590.png', { mode: 'cors', cache: 'no-store', referrerPolicy: 'strict-origin-when-cross-origin' })
+            .then(res => {
+              if (!res.ok) return finish(false);
+              const cacheControl = (res.headers.get('cache-control') || '').toLowerCase();
+              if (cacheControl.includes('no-cache')) return finish(false); // 차단 안내 이미지의 응답 헤더
+              return res.blob().then(blob => finish(blob.size !== 6725 && blob.size > 500));
+            })
+            .catch(() => finish(false));
+        } catch (e) {
+          finish(false);
+        }
+      });
+    }
+
     function switchBasemap(key) {
       if (!leafletMap || !basemapLayers[key]) return;
       Object.values(basemapLayers).forEach(layer => {
@@ -1718,6 +1592,22 @@
           ? 'basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white transition-colors'
           : 'basemap-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors';
       });
+      updateBasemapZoomHint();
+    }
+
+    // 현재 지도가 제공 단계를 넘어 '늘려서' 표시 중일 때만 안내를 띄운다.
+    function updateBasemapZoomHint() {
+      const hint = document.getElementById('basemapZoomHint');
+      if (!hint || !leafletMap || !activeBasemapKey) return;
+      const nativeMax = BASEMAP_NATIVE_MAX[activeBasemapKey];
+      if (leafletMap.getZoom() <= nativeMax) {
+        hint.classList.add('hidden');
+        return;
+      }
+      const label = { osm: '기본(OSM)', esriStreet: 'Esri 도로', esriSatellite: 'Esri 위성' }[activeBasemapKey];
+      const alt = activeBasemapKey === 'esriStreet' ? ' 더 선명하게 보려면 기본(OSM) 또는 Esri 위성으로 바꿔 보세요.' : '';
+      hint.textContent = `${label} 지도는 이 지역에서 ${nativeMax}단계까지만 제공되어 확대 이미지로 표시 중입니다.${alt}`;
+      hint.classList.remove('hidden');
     }
 
     function toggleCircles() {
@@ -2075,70 +1965,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // 11. EXCEL ARCHIVE TABLE RENDERING (71 ROWS)
-    // -----------------------------------------------------------------------
-    function setArchiveStatus(status) {
-      archiveStatusFilter = status;
-      document.querySelectorAll('.astatus-btn').forEach(b => {
-        const active = b.dataset.astatus === status;
-        b.className = active
-          ? 'astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0F172A] text-white'
-          : 'astatus-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
-      });
-      renderArchiveTable();
-    }
-
-    function renderArchiveTable(highlightId = null) {
-      const secVal = document.getElementById('archiveSectionFilter')?.value || 'ALL';
-      const q = (document.getElementById('archiveSearchInput')?.value || '').trim().toLowerCase();
-
-      const filtered = EXCEL_ARCHIVE.filter(r => {
-        if (secVal !== 'ALL' && r.sec !== secVal) return false;
-        if (archiveStatusFilter !== 'ALL' && r.status !== archiveStatusFilter) return false;
-        if (q && !(r.sec.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q) || r.item.toLowerCase().includes(q) || r.content.toLowerCase().includes(q) || r.src.toLowerCase().includes(q) || r.note.toLowerCase().includes(q))) return false;
-        return true;
-      });
-
-      const badge = document.getElementById('archiveCountBadge');
-      if (badge) badge.textContent = `${EXCEL_ARCHIVE.length}건 중 ${filtered.length}건 표시`;
-
-      const tbody = document.getElementById('archiveTableBody');
-      if (!tbody) return;
-
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">검색 조건에 맞는 원본 지표가 없습니다.</td></tr>`;
-        return;
-      }
-
-      const stBadge = {
-        '정상': 'bg-teal-50 text-[#0D9488] border border-teal-200',
-        '확인 필요': 'bg-amber-50 text-amber-800 border border-amber-200',
-        '확인 불가': 'bg-rose-50 text-rose-700 border border-rose-200'
-      };
-
-      tbody.innerHTML = filtered.map(r => `
-        <tr id="archive-row-${r.id}" class="hover:bg-slate-50 transition-colors ${highlightId === r.id ? 'highlight-row' : ''}">
-          <td class="py-2.5 px-3 text-center text-slate-400 font-medium">${r.id}</td>
-          <td class="py-2.5 px-3 font-semibold text-slate-700">${r.sec}</td>
-          <td class="py-2.5 px-3 text-slate-600">${r.cat}</td>
-          <td class="py-2.5 px-3 font-semibold text-slate-900">${r.item}</td>
-          <td class="py-2.5 px-3 text-slate-700 leading-relaxed">${r.content}</td>
-          <td class="py-2.5 px-3 text-slate-500">${r.src}</td>
-          <td class="py-2.5 px-3 text-slate-500 leading-relaxed">${r.note}</td>
-          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${stBadge[r.status] || stBadge['정상']}">${r.status}</span></td>
-        </tr>
-      `).join('');
-
-      if (highlightId) {
-        setTimeout(() => {
-          const el = document.getElementById(`archive-row-${highlightId}`);
-          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 120);
-      }
-    }
-
-    // -----------------------------------------------------------------------
-    // 12. GLOBAL SEARCH BAR (71 Indicators + 44 POIs + 18 Glossary) & KOREAN NLU
+    // 12. GLOBAL SEARCH BAR (44 POIs + 18 Glossary) & KOREAN NLU
     // -----------------------------------------------------------------------
     const POI_ALIASES = {
       1: ['하이닉스', 'sk하이닉스', 'sk', '이천캠퍼스', '하이닉스이천'],
@@ -2297,17 +2124,12 @@
         .slice(0, 5)
         .map(x => x.p);
 
-      const inds = EXCEL_ARCHIVE.filter(r => {
-        const txt = (r.item + ' ' + r.content + ' ' + r.note + ' ' + r.sec).toLowerCase();
-        return txt.includes(q) || nlu.stems.some(st => st.length >= 2 && txt.includes(st));
-      }).slice(0, 5);
-
       const gloss = GLOSSARY_DATA.filter(g => {
         const txt = (g.term + ' ' + g.desc).toLowerCase();
         return txt.includes(q) || nlu.stems.some(st => st.length >= 2 && txt.includes(st));
       }).slice(0, 4);
 
-      if (pois.length === 0 && inds.length === 0 && gloss.length === 0) {
+      if (pois.length === 0 && gloss.length === 0) {
         dropdown.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">'${input.value}'에 대한 검색 결과가 없습니다.</div>`;
         dropdown.classList.remove('hidden');
         return;
@@ -2317,10 +2139,6 @@
       if (pois.length) {
         html += `<div class="p-2"><div class="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">주변 배후지 · 지도 (${pois.length})</div>` +
           pois.map(p => `<button onclick="jumpToPoi(${p.id})" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-blue-50 flex justify-between items-center text-xs"><span class="font-semibold text-slate-800 truncate">${p.name}</span><span class="text-[11px] font-bold text-[#2563EB] shrink-0 ml-2">${p.dist}km · ${p.time}분</span></button>`).join('') + `</div>`;
-      }
-      if (inds.length) {
-        html += `<div class="p-2"><div class="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">원본 지표 아카이브 (${inds.length})</div>` +
-          inds.map(r => `<button onclick="jumpToArchive(${r.id})" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-blue-50 text-xs"><div class="font-semibold text-slate-800">${r.item} <span class="text-[10px] text-slate-400">(${r.sec})</span></div><div class="text-[11px] text-slate-500 truncate">${r.content}</div></button>`).join('') + `</div>`;
       }
       if (gloss.length) {
         html += `<div class="p-2"><div class="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">용어 도우미 (${gloss.length})</div>` +
@@ -2341,15 +2159,6 @@
       clearGlobalSearch();
       switchTab('map');
       setTimeout(() => selectPoi(id, true), 150);
-    }
-
-    function jumpToArchive(id) {
-      clearGlobalSearch();
-      document.getElementById('archiveSectionFilter').value = 'ALL';
-      document.getElementById('archiveSearchInput').value = '';
-      archiveStatusFilter = 'ALL';
-      switchTab('archive');
-      renderArchiveTable(id);
     }
 
     function jumpToGlossary(term) {
@@ -2559,12 +2368,11 @@
       // ---------------------------------------------------------------------
       if (!replyHtml) {
         if (/(확인불가|미확인|빠진|누락|확인필요|리스크|체크리스트)/.test(ns)) {
-          const list = EXCEL_ARCHIVE.filter(r => r.status === '확인 불가');
-          replyHtml = `<strong>⚠️ 엑셀 내 '확인 불가' 핵심 항목 (${list.length}건)</strong>
+          replyHtml = `<strong>⚠️ 실사에서 확인이 필요한 핵심 과제 (${DD_TASKS.length}건)</strong>
             <ul class="mt-1.5 space-y-1">` +
-            list.map(r => `<li>• <strong>${r.item}:</strong> ${r.note} <span class="text-slate-400">(${r.src})</span></li>`).join('') +
+            DD_TASKS.map(t => `<li>• <strong>[${t.priority}] ${t.title}:</strong> <span class="text-slate-500">${t.detail}</span></li>`).join('') +
             `</ul><div class="mt-1.5 text-[11px] text-amber-700">※ 수치 상충 주의: 테르메덴(42.3만 vs 비고 28만), 음식점(1차 vs 유닛바로)</div>`;
-          actions.push({ label: '원본 아카이브에서 보기', fn: `switchTab('archive'); setArchiveStatus('확인 불가');` }, { label: '실사 체크리스트', fn: `switchTab('compliance')` });
+          actions.push({ label: '실사 체크리스트', fn: `switchTab('compliance')` });
         } else if (/(500m|카페|커피|베이커리)/.test(ns)) {
           replyHtml = `<strong>☕ 대상지 반경 500m 상권 & 카페 현황</strong><br/>
             • 반경 500m 총 <strong>52곳</strong> (한식 14 · <strong>카페 4</strong> · 기타음식 3 · 편의점 2 · 기타 29)<br/>
@@ -2637,34 +2445,16 @@
       }
 
       // ---------------------------------------------------------------------
-      // STEP 6: 무실패 폴백 검색 (POI 44 + 아카이브 71 + 용어 18 통합 점수)
+      // STEP 6: 폴백 안내 (일치 항목이 없을 때 예시 질문 제안)
       // ---------------------------------------------------------------------
       if (!replyHtml) {
-        const fallbackInds = EXCEL_ARCHIVE
-          .map(r => {
-            const txt = (r.item + ' ' + r.content + ' ' + r.note).toLowerCase();
-            let sc = 0;
-            for (const st of nlu.stems) { if (st.length >= 2 && txt.includes(st)) sc += 20; }
-            sc += Math.round(diceSimilarity(nlu.noSpace, r.item.toLowerCase()) * 30);
-            return { r, sc };
-          })
-          .filter(x => x.sc > 10)
-          .sort((a, b) => b.sc - a.sc)
-          .slice(0, 3);
-
-        if (fallbackInds.length > 0) {
-          replyHtml = `<strong>🔎 '${query}' 관련 데이터 검색 결과</strong><ul class="mt-1.5 space-y-1.5">` +
-            fallbackInds.map(x => `<li>• <strong>${x.r.item}:</strong> ${x.r.content} <span class="text-slate-400">(${x.r.src})</span></li>`).join('') + `</ul>`;
-          actions.push({ label: '원본 아카이브에서 보기', fn: `jumpToArchive(${fallbackInds[0].r.id})` });
-        } else {
-          replyHtml = `질문하신 <strong>'${query}'</strong>와 정확히 일치하는 항목을 찾지 못했습니다. 아래 예시처럼 물어보시면 바로 답변해 드립니다!
-            <div class="flex flex-wrap gap-1 mt-2">
-              <button onclick="askChatbot('여주 프리미엄 아울렛 얼마나 걸려?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">아울렛 거리</button>
-              <button onclick="askChatbot('10분 이내 골프장')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">10분 이내 골프장</button>
-              <button onclick="askChatbot('평당 120만원이면 얼마야?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">평당 120만원 계산</button>
-              <button onclick="askChatbot('정화조 규제 뭐야?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">정화조 규제</button>
-            </div>`;
-        }
+        replyHtml = `질문하신 <strong>'${query}'</strong>와 정확히 일치하는 항목을 찾지 못했습니다. 아래 예시처럼 물어보시면 바로 답변해 드립니다!
+          <div class="flex flex-wrap gap-1 mt-2">
+            <button onclick="askChatbot('여주 프리미엄 아울렛 얼마나 걸려?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">아울렛 거리</button>
+            <button onclick="askChatbot('10분 이내 골프장')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">10분 이내 골프장</button>
+            <button onclick="askChatbot('평당 120만원이면 얼마야?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">평당 120만원 계산</button>
+            <button onclick="askChatbot('정화조 규제 뭐야?')" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-[10px] font-semibold">정화조 규제</button>
+          </div>`;
       }
 
       const actionBtns = actions.length
@@ -2720,7 +2510,6 @@
       filterTimeline('ALL');
       updateSimulator();
       loadDdTasks();
-      renderArchiveTable();
       renderGlossary();
     });
   </script>
